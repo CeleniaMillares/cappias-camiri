@@ -6,6 +6,7 @@ use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\VentaController;
 use App\Http\Controllers\CursoController;
 use App\Http\Controllers\InscripcionController;
+use App\Http\Controllers\Web\AlumnoController as WebAlumnoController;
 use Illuminate\Support\Facades\Route;
 
 /*

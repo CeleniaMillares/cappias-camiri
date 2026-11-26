@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 class CursoController extends Controller
 {
     public function index() {
-        return response()->json(Curso::with(['instructor', 'horarios'])->where('activo', true)->get());
+        return response()->json(Curso::with(['instructor', 'horarios'])->where('estado', 'ABIERTO')->get());
     }
 
     public function store(Request $request) {
@@ -23,7 +23,7 @@ class CursoController extends Controller
             'horarios.*.hora_fin' => 'required',
             'horarios.*.fecha_inicio' => 'required|date',
             'horarios.*.fecha_fin' => 'required|date|after_or_equal:horarios.*.fecha_inicio',
-            'horarios.*.cupo_maximo' => 'required|integer|max:15', // Regla: máximo 15
+            'horarios.*.cupo_maximo' => 'required|integer|min:1',
         ]);
 
         return DB::transaction(function () use ($request) {
@@ -33,7 +33,7 @@ class CursoController extends Controller
                 'nombre' => $request->nombre,
                 'descripcion' => $request->descripcion,
                 'costo' => $request->costo,
-                'activo' => true
+                'estado' => 'ABIERTO'
             ]);
 
             // 2. Crear los horarios

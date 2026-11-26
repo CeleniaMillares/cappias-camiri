@@ -23,7 +23,7 @@ class PublicCatalogWorkflowTest extends TestCase
             'nombre' => 'Taller de cerámica',
             'descripcion' => 'Aprende técnicas de cerámica artesanal.',
             'costo' => 100,
-            'activo' => true,
+            'estado' => 'ABIERTO',
         ]);
         HorarioCurso::create([
             'id_curso' => $curso->id_curso,

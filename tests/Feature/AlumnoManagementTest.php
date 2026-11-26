@@ -92,7 +92,7 @@ class AlumnoManagementTest extends TestCase
             'id_usuario_instructor' => $directiva->id_usuario,
             'nombre' => 'Otro curso',
             'costo' => 100,
-            'activo' => true,
+            'estado' => 'ABIERTO',
         ]);
         HorarioCurso::create([
             'id_curso' => $anotherCourse->id_curso,
@@ -247,7 +247,7 @@ class AlumnoManagementTest extends TestCase
             'id_usuario_instructor' => $directiva->id_usuario,
             'nombre' => 'Curso Artesanal',
             'costo' => 75,
-            'activo' => true,
+            'estado' => 'ABIERTO',
         ]);
         $horario = HorarioCurso::create([
             'id_curso' => $curso->id_curso,

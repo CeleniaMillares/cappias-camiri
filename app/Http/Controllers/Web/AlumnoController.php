@@ -11,11 +11,13 @@ use App\Models\Inscripcion;
 use App\Models\Pago;
 use App\Models\Parametro;
 use App\Support\InsensitiveSearch;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class AlumnoController extends Controller
@@ -51,7 +53,9 @@ class AlumnoController extends Controller
                 });
             });
 
-        if ($user->hasRole('Socio/Instructor')) {
+        $esGestion = $user->hasRole('Directiva');
+        $soloMios = $request->boolean('mis') && $user->hasRole('Socio/Instructor');
+        if (($user->hasRole('Socio/Instructor') && ! $esGestion) || $soloMios) {
             $cursoDelInstructor = fn ($query) => $query->where(
                 'id_usuario_instructor',
                 $user->id_usuario
@@ -66,34 +70,47 @@ class AlumnoController extends Controller
             $pendientesQuery->whereHas('horarioCurso.curso', $cursoDelInstructor);
         }
 
-        $alumnos = $alumnosQuery->orderBy('nombres')->get();
-        $inscripcionesPendientes = $pendientesQuery->orderByDesc('created_at')->get();
+        $alumnos = $alumnosQuery->orderBy('nombres')->paginate(15, ['*'], 'alumnos_page')->withQueryString();
+        $inscripcionesPendientes = $pendientesQuery->orderByDesc('created_at')->paginate(15, ['*'], 'pendientes_page')->withQueryString();
 
         return view('admin.alumnos.index', compact('alumnos', 'inscripcionesPendientes', 'buscar'));
     }
 
     public function create(Request $request)
     {
-        abort_unless(Auth::user()->hasRole('Directiva'), 403);
+        abort_unless(Auth::user()->hasRole('Directiva') || Auth::user()->hasRole('Administrador'), 403);
 
         $cursos = Curso::with('horarios')
-            ->where('activo', true)
+            ->where('estado', 'ABIERTO')
             ->orderBy('nombre')
             ->get();
         $seleccionCurso = old('id_curso', $request->query('id_curso'));
         $idCursoSeleccionado = $cursos->contains('id_curso', $seleccionCurso)
             ? $seleccionCurso
             : '';
-        $qrImage = Parametro::where('clave', 'qr_image_url')->value('valor');
+        $idAlumno = $request->query('id_alumno');
+        $alumnoSeleccionado = $idAlumno ? Alumno::findOrFail($idAlumno) : null;
 
-        return view('admin.alumnos.inscribir', compact('cursos', 'qrImage', 'idCursoSeleccionado'));
+        $qr_oficial = Parametro::where('clave', 'qr_oficial')->value('valor')
+            ?: Parametro::where('clave', 'qr_image_url')->value('valor');
+        $qrImage = $qr_oficial;
+        $costo = 0.0;
+        if ($idCursoSeleccionado !== '') {
+            $cursoSel = $cursos->firstWhere('id_curso', $idCursoSeleccionado);
+            $costo = (float) ($cursoSel->costo ?? 0);
+        }
+
+        return view('admin.alumnos.inscribir', compact('cursos', 'qrImage', 'qr_oficial', 'idCursoSeleccionado', 'alumnoSeleccionado', 'costo'));
     }
+
+
 
     public function store(Request $request)
     {
-        abort_unless(Auth::user()->hasRole('Directiva'), 403);
+        abort_unless(Auth::user()->hasRole('Directiva') || Auth::user()->hasRole('Administrador'), 403);
 
         $validated = $request->validate([
+            'id_alumno' => 'sometimes|nullable|uuid|exists:alumnos,id_alumno',
             'id_curso' => 'required|uuid|exists:cursos,id_curso',
             'id_horario_curso' => [
                 'required',
@@ -102,11 +119,13 @@ class AlumnoController extends Controller
                     ->where('id_curso', $request->input('id_curso')),
             ],
             'nombres' => ['required', 'string', 'max:150', 'regex:/^[\pL\s\-]+$/u'],
-            'ci' => ['required', 'string', 'regex:/^[0-9]{6,10}(-[A-Za-z0-9]{1,2})?$/'],
+            'correo' => 'sometimes|nullable|email|ends_with:@gmail.com',
+            'ci' => ['required', 'string', 'regex:/^[0-9]{7,8}$/'],
             'telefono' => ['required', 'string', 'regex:/^[0-9]{7,8}$/'],
             'edad' => 'required|integer|min:1',
             'metodo_pago' => 'required|in:EFECTIVO,QR,MIXTO',
             'monto_efectivo' => 'required_if:metodo_pago,MIXTO|nullable|numeric|min:0',
+            'qr_alternativo' => 'nullable|image|max:2048',
         ]);
 
         try {
@@ -116,23 +135,37 @@ class AlumnoController extends Controller
                     ->where('id_curso', $validated['id_curso'])
                     ->findOrFail($request->id_horario_curso);
 
-                if (! $horario->curso->activo) {
+                if ($horario->curso->estado !== 'ABIERTO') {
                     throw new \RuntimeException('Este curso ya no está disponible.');
                 }
 
-                $alumno = Alumno::firstOrCreate(
-                    ['ci' => $request->ci],
-                    [
+                                $alumnoExistentePorCi = Alumno::where('ci', $request->ci)->first();
+                if (! $request->filled('id_alumno') && $alumnoExistentePorCi) {
+                    $yaInscritoEnGrupo = Inscripcion::where('id_alumno', $alumnoExistentePorCi->id_alumno)
+                        ->where('id_horario_curso', $horario->id_horario_curso)
+                        ->exists();
+
+                    throw ValidationException::withMessages([
+                        'ci' => $yaInscritoEnGrupo
+                            ? 'Este alumno ya está inscrito en este curso/grupo. No se puede registrar nuevamente.'
+                            : 'Este alumno ya existe. Presiona el botón "Buscar" para cargar sus datos y luego registra la inscripción.',
+                    ]);
+                }
+
+                $alumno = $request->filled('id_alumno')
+                    ? Alumno::findOrFail($request->id_alumno)
+                    : Alumno::create([
+                        'ci' => $request->ci,
                         'nombres' => $request->nombres,
                         'telefono' => $request->telefono,
                         'edad' => $request->edad,
-                    ]
-                );
-
+                    ]);
                 if (Inscripcion::where('id_alumno', $alumno->id_alumno)
                     ->where('id_horario_curso', $horario->id_horario_curso)
                     ->exists()) {
-                    throw new \RuntimeException('Este alumno ya se encuentra inscrito en este horario.');
+                    throw ValidationException::withMessages([
+                        'ci' => 'Este alumno ya está inscrito en este curso/grupo.',
+                    ]);
                 }
 
                 $inscritos = Inscripcion::where('id_horario_curso', $horario->id_horario_curso)->count();
@@ -156,6 +189,7 @@ class AlumnoController extends Controller
                     );
                 $estadoInscripcion = $pagoConfirmado ? 'CONFIRMADA' : 'PENDIENTE_PAGO';
                 $estadoPago = $pagoConfirmado ? 'CONFIRMADO' : 'PENDIENTE';
+                $qrTemporalPath = $request->file('qr_alternativo')?->store('qr_temporales', 'public');
 
                 $inscripcion = Inscripcion::create([
                     'id_alumno' => $alumno->id_alumno,
@@ -179,6 +213,7 @@ class AlumnoController extends Controller
                             'id_inscripcion' => $inscripcion->id_inscripcion,
                             'monto' => $montoQr,
                             'metodo' => 'QR',
+                            'comprobante_url' => $qrTemporalPath,
                             'estado' => $estadoPago,
                         ]);
                     }
@@ -187,6 +222,7 @@ class AlumnoController extends Controller
                         'id_inscripcion' => $inscripcion->id_inscripcion,
                         'monto' => $costoCurso,
                         'metodo' => $request->metodo_pago,
+                        'comprobante_url' => $request->metodo_pago === 'QR' ? $qrTemporalPath : null,
                         'estado' => $estadoPago,
                     ]);
                 }
@@ -208,7 +244,7 @@ class AlumnoController extends Controller
                 && str_contains($message, 'inscripciones')
             ) {
                 return back()->withErrors([
-                    'ci' => 'Este alumno ya se encuentra inscrito en este horario.',
+                    'ci' => 'Este alumno ya está inscrito en este curso/grupo.',
                 ])->withInput();
             }
 
@@ -220,7 +256,7 @@ class AlumnoController extends Controller
 
     public function edit($id)
     {
-        abort_unless(Auth::user()->hasRole('Directiva'), 403);
+        abort_unless(Auth::user()->hasRole('Directiva') || Auth::user()->hasRole('Administrador'), 403);
 
         $alumno = Alumno::findOrFail($id);
         $this->authorizeAlumno($alumno);
@@ -230,13 +266,14 @@ class AlumnoController extends Controller
 
     public function update(Request $request, $id)
     {
-        abort_unless(Auth::user()->hasRole('Directiva'), 403);
+        abort_unless(Auth::user()->hasRole('Directiva') || Auth::user()->hasRole('Administrador'), 403);
 
         $alumno = Alumno::findOrFail($id);
         $this->authorizeAlumno($alumno);
 
         $request->validate([
             'nombres' => ['required', 'string', 'max:150', 'regex:/^[\pL\s\-]+$/u'],
+            'correo' => 'sometimes|nullable|email|ends_with:@gmail.com',
             'ci' => [
                 'required',
                 'string',
@@ -271,6 +308,96 @@ class AlumnoController extends Controller
             ->sortByDesc('created_at');
 
         return view('admin.alumnos.historial', compact('alumno', 'inscripciones'));
+    }
+
+    public function recibo(Request $request, $id)
+    {
+        $alumno = Alumno::with([
+            'inscripciones.horarioCurso.curso',
+            'inscripciones.pagos',
+        ])->findOrFail($id);
+        $this->authorizeAlumno($alumno);
+
+        $inscripciones = $alumno->inscripciones
+            ->when(Auth::user()->hasRole('Socio/Instructor'), function ($inscripciones) {
+                return $inscripciones->filter(
+                    fn ($inscripcion) => $inscripcion->horarioCurso->curso->id_usuario_instructor
+                        === Auth::user()->id_usuario
+                );
+            });
+
+        $seleccionadas = collect($request->query('inscripciones', []))->filter()->values();
+        if ($seleccionadas->isNotEmpty()) {
+            $permitidas = $inscripciones->pluck('id_inscripcion')->map(fn ($v) => (string) $v)->all();
+            $invalidas = $seleccionadas->reject(fn ($idIns) => in_array((string) $idIns, $permitidas, true));
+            abort_if($invalidas->isNotEmpty(), 403, 'No puedes descargar recibos de inscripciones no autorizadas.');
+            $inscripciones = $inscripciones->whereIn('id_inscripcion', $seleccionadas->all());
+        }
+
+        $inscripciones = $inscripciones->sortByDesc('created_at')->values();
+        abort_if($inscripciones->isEmpty(), 404, 'No hay inscripciones para generar el recibo.');
+
+        $items = $inscripciones->map(function ($inscripcion) {
+            $curso = $inscripcion->horarioCurso->curso ?? null;
+            $horario = $inscripcion->horarioCurso;
+            $pagado = (float) $inscripcion->pagos->where('estado', 'CONFIRMADO')->sum('monto');
+            $costo = (float) ($curso->costo ?? 0);
+            $saldo = max(0, round($costo - $pagado, 2));
+            $grupo = $horario ? ($horario->dia_semana.' '.\Carbon\Carbon::parse($horario->hora_inicio)->format('H:i').'-'.\Carbon\Carbon::parse($horario->hora_fin)->format('H:i')) : 'N/A';
+            $metodos = $inscripcion->pagos->pluck('metodo')->filter()->unique()->implode(' + ');
+            return [
+                'curso' => $curso->nombre ?? 'N/A',
+                'grupo' => $grupo,
+                'fecha_inscripcion' => $inscripcion->created_at,
+                'costo' => $costo,
+                'pagado' => $pagado,
+                'saldo' => $saldo,
+                'metodos' => $metodos !== '' ? $metodos : 'N/A',
+                'estado' => $inscripcion->estado,
+            ];
+        });
+
+        $totalPagado = round((float) $items->sum('pagado'), 2);
+        $totalSaldo = round((float) $items->sum('saldo'), 2);
+
+        $data = [
+            'alumno' => $alumno,
+            'items' => $items,
+            'totalPagado' => $totalPagado,
+            'totalSaldo' => $totalSaldo,
+            'fechaEmision' => now()->timezone('America/La_Paz'),
+        ];
+
+        return Pdf::loadView('pdf.recibo_alumno', $data)
+            ->setPaper('a4', 'portrait')
+            ->download('recibo-alumno-'.$alumno->id_alumno.'.pdf');
+    }
+
+    public function buscarPorCi(Request $request, string $ci)
+    {
+        $ci = trim($ci);
+        $alumno = Alumno::whereRaw('TRIM(ci) = ?', [$ci])->first();
+
+        if (! $alumno) {
+            return response()->json(['encontrado' => false], 404);
+        }
+
+        $yaInscritoEnGrupo = false;
+        $idHorarioCurso = $request->query('id_horario_curso');
+        if ($idHorarioCurso) {
+            $yaInscritoEnGrupo = Inscripcion::where('id_alumno', $alumno->id_alumno)
+                ->where('id_horario_curso', $idHorarioCurso)
+                ->exists();
+        }
+
+        return response()->json([
+            'encontrado' => true,
+            'id_alumno' => $alumno->id_alumno,
+            'nombres' => $alumno->nombres,
+            'telefono' => $alumno->telefono,
+            'edad' => $alumno->edad,
+            'ya_inscrito_en_grupo' => $yaInscritoEnGrupo,
+        ]);
     }
 
     private function authorizeAlumno(Alumno $alumno): void

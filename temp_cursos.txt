@@ -1,0 +1,10 @@
+﻿private const CURSOS = [
+        ['nombre' => 'ReposterÃ­a BÃ¡sica', 'costo' => 100, 'instructor' => 'juan.quispe@gmail.com', 'estado' => 'ABIERTO'],
+        ['nombre' => 'Corte y ConfecciÃ³n', 'costo' => 150, 'instructor' => 'maria.mamani@gmail.com', 'estado' => 'ABIERTO'],
+        ['nombre' => 'Tejido a Palillo', 'costo' => 80, 'instructor' => 'pedro.choque@gmail.com', 'estado' => 'ABIERTO'],
+        ['nombre' => 'Electricidad BÃ¡sica', 'costo' => 120, 'instructor' => 'ana.condori@gmail.com', 'estado' => 'ABIERTO'],
+        ['nombre' => 'Belleza Integral', 'costo' => 200, 'instructor' => 'luis.flores@gmail.com', 'estado' => 'ABIERTO'],
+        ['nombre' => 'ArtesanÃ­a en Cuero', 'costo' => 130, 'instructor' => 'juan.quispe@gmail.com', 'estado' => 'CERRADO', 'terminado' => true],
+        ['nombre' => 'SerigrafÃ­a BÃ¡sica', 'costo' => 110, 'instructor' => 'maria.mamani@gmail.com', 'estado' => 'CERRADO', 'terminado' => true],
+        ['nombre' => 'PanaderÃ­a Artesanal', 'costo' => 140, 'instructor' => 'pedro.choque@gmail.com', 'estado' => 'CERRADO', 'terminado' => true],
+    ];

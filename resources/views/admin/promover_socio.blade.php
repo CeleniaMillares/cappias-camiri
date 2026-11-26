@@ -19,18 +19,18 @@
         </div>
     @endif
 
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <table class="w-full text-left text-sm text-gray-600">
-            <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+        <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+            <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
                 <tr>
                     <th class="p-4">Socio</th>
                     <th class="p-4">Roles Actuales</th>
                     <th class="p-4 text-center">Acción</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($socios as $socio)
-                <tr class="hover:bg-gray-50 transition">
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                     <td class="p-4">
                         <p class="font-bold text-gray-800">{{ $socio->usuario->nombre ?? 'N/A' }}</p>
                         <p class="text-xs text-gray-500">CI: {{ $socio->ci }}</p>

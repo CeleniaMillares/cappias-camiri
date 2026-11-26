@@ -1,8 +1,11 @@
 <?php
+
 namespace App\Listeners;
+
 use App\Events\InscripcionConfirmada;
-use App\Models\Parametro;
 use App\Models\Inscripcion;
+use App\Models\Parametro;
+use App\Notifications\InscripcionCursoRealizada;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -10,7 +13,10 @@ class CalcularComisionCurso
 {
     public function handle(InscripcionConfirmada $event): void
     {
-        DB::transaction(function () use ($event) {
+        $comision = 0.0;
+        $debeNotificar = false;
+
+        DB::transaction(function () use ($event, &$comision, &$debeNotificar) {
             $inscripcion = Inscripcion::whereKey($event->inscripcion->id_inscripcion)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -31,6 +37,19 @@ class CalcularComisionCurso
             ]);
 
             Log::info("Comisión de curso calculada: Bs. {$comision} (Inscripción: {$inscripcion->id_inscripcion})");
+            $debeNotificar = true;
         });
+
+        if (! $debeNotificar) {
+            return;
+        }
+
+        $inscripcion = Inscripcion::with('alumno', 'horarioCurso.curso.instructor')
+            ->findOrFail($event->inscripcion->id_inscripcion);
+        $instructor = $inscripcion->horarioCurso->curso->instructor ?? null;
+
+        if ($instructor) {
+            $instructor->notify(new InscripcionCursoRealizada($inscripcion, $comision));
+        }
     }
 }

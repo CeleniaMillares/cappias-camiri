@@ -75,8 +75,8 @@
     <!-- Historial de Pagos -->
     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 mt-6">
         <h2 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2"><i class="fas fa-history text-green-500 mr-2"></i> Historial de Pagos</h2>
-        <table class="w-full text-left text-sm text-gray-600">
-            <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+        <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+            <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
                 <tr>
                     <th class="p-3">Fecha</th>
                     <th class="p-3">Tipo</th>
@@ -85,7 +85,7 @@
                     <th class="p-3">Estado</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($pagos as $pago)
                 <tr>
                     <td class="p-3">{{ \Carbon\Carbon::parse($pago->fecha_pago)->format('d/m/Y') }}</td>

@@ -1,5 +1,11 @@
 {
     "The given data was invalid.": "Los datos ingresados no son válidos.",
     "Unauthenticated.": "No has iniciado sesión.",
-    "This action is unauthorized.": "No tienes autorización para realizar esta acción."
+    "This action is unauthorized.": "No tienes autorización para realizar esta acción.",
+    "Showing": "Mostrando",
+    "to": "a",
+    "of": "de",
+    "results": "resultados",
+    "Pagination Navigation": "Navegación de paginación",
+    "Go to page :page": "Ir a la página :page"
 }

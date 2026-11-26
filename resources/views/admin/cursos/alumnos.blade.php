@@ -11,7 +11,7 @@
 
 <div class="space-y-6">
     @forelse($curso->horarios as $horario)
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         <!-- Encabezado del Horario -->
         <div class="bg-gray-50 p-4 border-b border-gray-200 flex justify-between items-center">
             <div>
@@ -26,8 +26,8 @@
         </div>
 
         <!-- Tabla de Alumnos SOLO de este horario -->
-        <table class="w-full text-left text-sm text-gray-600">
-            <thead class="bg-white text-gray-500 border-b border-gray-100">
+        <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+            <thead class="bg-white text-gray-500 border-b border-gray-100 dark:border-gray-700">
                 <tr>
                     <th class="p-3 font-semibold">Nombre del Alumno</th>
                     <th class="p-3 font-semibold">CI</th>
@@ -38,7 +38,7 @@
             </thead>
             <tbody class="divide-y divide-gray-50">
                 @forelse($horario->inscripciones as $inscripcion)
-                <tr class="hover:bg-gray-50 transition">
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                     <td class="p-3 font-medium text-gray-800">{{ $inscripcion->alumno->nombres }}</td>
                     <td class="p-3">{{ $inscripcion->alumno->ci }}</td>
                     <td class="p-3">{{ $inscripcion->alumno->telefono }}</td>

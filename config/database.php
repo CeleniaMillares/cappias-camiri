@@ -97,8 +97,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'timezone' => 'America/La_Paz',
             'dump' => [
-                'dump_binary_path' => env('PG_DUMP_BINARY_PATH', ''),
+                'dump_binary_path' => env('DB_DUMP_BINARY_PATH') ?: env('PG_DUMP_BINARY_PATH') ?: '',
             ],
         ],
 

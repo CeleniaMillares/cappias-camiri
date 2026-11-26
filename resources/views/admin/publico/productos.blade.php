@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <title>Productos - CAPPIAS</title>
     @include('partials.theme-head')
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="bg-gray-50">
     <nav class="bg-white shadow-sm p-4">
@@ -24,7 +23,9 @@
             @forelse($productos as $prod)
             <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100 p-4 flex flex-col">
                 @if($prod->fotografia_url)
-                    <img src="{{ asset('storage/' . $prod->fotografia_url) }}" class="w-full h-40 object-cover rounded-lg mb-3">
+                    <a href="{{ asset('storage/' . $prod->fotografia_url) }}" target="_blank" class="block cursor-zoom-in" title="Ver imagen completa">
+                        <img src="{{ asset('storage/' . $prod->fotografia_url) }}" alt="Fotografía de {{ $prod->nombre }}" loading="lazy" decoding="async" class="w-full h-40 object-cover rounded-lg mb-3 cursor-zoom-in hover:opacity-80 transition">
+                    </a>
                 @else
                     <div class="w-full h-40 bg-gray-100 flex items-center justify-center text-gray-400 rounded-lg mb-3"><i class="fas fa-box fa-3x"></i></div>
                 @endif

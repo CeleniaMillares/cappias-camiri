@@ -32,10 +32,10 @@
         </div>
         <div class="flex gap-2">
             <a href="/admin/reportes/pdf?fecha_inicio={{ $fechaInicio }}&fecha_fin={{ $fechaFin }}" 
-            class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 font-semibold shadow-sm h-[42px] flex items-center">
+            class="bg-cappias-green text-white px-4 py-2 rounded-lg hover:bg-cappias-green-dark font-semibold shadow-sm h-[42px] flex items-center">
                 <i class="fas fa-file-pdf mr-2"></i> PDF
             </a>
-            <a href="/admin/reportes/excel?fecha_inicio={{ $fechaInicio }}&fecha_fin={{ $fechaFin }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 font-semibold shadow-sm h-[42px] flex items-center">
+            <a href="/admin/reportes/excel?fecha_inicio={{ $fechaInicio }}&fecha_fin={{ $fechaFin }}" class="bg-cappias-green text-white px-4 py-2 rounded-lg hover:bg-cappias-green-dark font-semibold shadow-sm h-[42px] flex items-center">
                 <i class="fas fa-file-excel mr-2"></i> Excel
             </a>
         </div>
@@ -51,13 +51,13 @@
 @endif
 
 <!-- RESUMEN GLOBAL -->
-<div class="bg-gradient-to-r from-slate-800 to-slate-900 rounded-xl shadow-lg p-6 mb-8 text-white flex justify-between items-center">
+<div class="bg-gradient-to-r from-cappias-blue to-cappias-blue-light rounded-xl shadow-lg p-6 mb-8 text-white flex justify-between items-center">
     <div>
         <p class="text-slate-300 uppercase tracking-wider font-bold text-sm">Ingresos Totales de CAPPIAS en el Periodo</p>
         <p class="text-4xl font-extrabold mt-1">Bs. {{ number_format($ingresosTotales, 2) }}</p>
     </div>
     <div class="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center">
-        <i class="fas fa-chart-line text-3xl text-green-400"></i>
+        <i class="fas fa-chart-line text-3xl text-cappias-yellow"></i>
     </div>
 </div>
 
@@ -142,8 +142,41 @@
 </div>
 
 <!-- Script de Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+    const canvas = document.getElementById('graficoIngresos');
+    if (!canvas || typeof Chart === 'undefined') return;
+    const isDark = document.documentElement.classList.contains('dark');
+    const legendColor = isDark ? '#F1F5F9' : '#374151';
+    const borderColor = isDark ? '#1E293B' : '#FFFFFF';
+    const valores = @json([(float) $comisionVentas, (float) $comisionCursos, (float) $totalMembresias]);
+    new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Comisión Ventas', 'Comisión Cursos', 'Membresías (Socios)'],
+            datasets: [{
+                data: valores,
+                backgroundColor: ['#009639', '#0A1D3A', '#D4A017', '#6B7280'],
+                borderWidth: 2,
+                borderColor: borderColor
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: legendColor }
+                }
+            }
+        }
+    });
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
     const ctxIngresos = document.getElementById('graficoIngresos').getContext('2d');
     const graficoIngresos = new Chart(ctxIngresos, {
         type: 'doughnut',

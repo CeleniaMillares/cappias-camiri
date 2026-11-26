@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Web\BackupController;
 use App\Models\Rol;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\TestCase;
 
 class BackupWorkflowTest extends TestCase
@@ -41,10 +42,11 @@ class BackupWorkflowTest extends TestCase
     public function test_administrator_can_generate_backup(): void
     {
         $admin = $this->createUserWithRole('admin@example.test', 'Administrador');
-        Artisan::shouldReceive('call')
+        $controller = Mockery::mock(BackupController::class)->makePartial();
+        $controller->shouldReceive('runBackup')
             ->once()
-            ->with('backup:run')
-            ->andReturn(0);
+            ->andReturn(['success' => true, 'exit_code' => 0, 'output' => 'Backup completed!']);
+        $this->app->instance(BackupController::class, $controller);
 
         $this->actingAs($admin)
             ->post('/admin/backups')

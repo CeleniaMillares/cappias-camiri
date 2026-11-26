@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -12,7 +12,7 @@ return new class extends Migration {
             $table->text('descripcion')->nullable();
             $table->decimal('costo', 10, 2);
             $table->string('imagen_url')->nullable();
-            $table->boolean('activo')->default(true);
+            $table->string('estado')->default('ABIERTO');
             $table->timestamps();
 
             $table->foreign('id_usuario_instructor')->references('id_usuario')->on('usuarios');

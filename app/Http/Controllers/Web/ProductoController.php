@@ -22,8 +22,10 @@ class ProductoController extends Controller
         // Iniciamos la consulta
         $query = Producto::with(['categoria', 'socio'])->where('activo', true);
 
-        // Si es Socio, solo ve sus productos
-        if ($user->hasRole('Socio/Instructor')) {
+        // Si es Socio puro o solicita "mis", filtrar por sus productos
+        $esGestion = $user->hasRole('Directiva');
+        $soloMios = $request->boolean('mis') && $user->hasRole('Socio/Instructor');
+        if (($user->hasRole('Socio/Instructor') && ! $esGestion) || $soloMios) {
             $query->where('id_usuario_socio', $user->id_usuario);
         }
 
@@ -42,13 +44,28 @@ class ProductoController extends Controller
             $query->where('id_usuario_socio', $request->id_usuario_socio);
         }
 
-        $productos = $query->paginate(10)->appends($request->query());
+        $orden = $request->input('orden', 'recientes');
+        if ($orden === 'antiguos') {
+            $query->orderBy('created_at', 'asc');
+        } elseif ($orden === 'nombre_asc') {
+            $query->orderBy('nombre', 'asc');
+        } elseif ($orden === 'nombre_desc') {
+            $query->orderBy('nombre', 'desc');
+        } elseif ($orden === 'precio_asc') {
+            $query->orderBy('precio', 'asc');
+        } elseif ($orden === 'precio_desc') {
+            $query->orderBy('precio', 'desc');
+        } else {
+            $query->orderBy('created_at', 'desc');
+        }
+
+        $productos = $query->paginate(10)->withQueryString();
 
         // Datos para los selectores de los filtros
         $categorias = \App\Models\Categoria::where('activo', true)->get();
         $socios = \App\Models\Usuario::whereHas('roles', fn($q) => $q->where('nombre', 'Socio/Instructor'))->get();
 
-        return view('admin.productos.index', compact('productos', 'categorias', 'socios'));
+        return view('admin.productos.index', compact('productos', 'categorias', 'socios', 'orden'));
     }
 
     // 2. Mostrar formulario de creación

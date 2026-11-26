@@ -12,6 +12,7 @@ return new class extends Migration
         Schema::create('cuotas_socios', function (Blueprint $table) {
             $table->uuid('id_cuota')->primary();
             $table->uuid('id_socio');
+            $table->uuid('id_lote_pago')->nullable()->index();
             $table->string('tipo', 20);
             $table->string('metodo', 20);
             $table->string('estado', 20)->default('PENDIENTE');

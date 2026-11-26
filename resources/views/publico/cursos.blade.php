@@ -5,22 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cursos - CAPPIAS Camiri</title>
     @include('partials.theme-head')
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="bg-gray-50">
     <nav class="bg-white p-4 shadow-sm">
-        <div class="mx-auto flex max-w-7xl items-center justify-between">
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4">
             <a href="/" class="text-xl font-bold text-slate-800"><img src="{{ asset('img/logo_cappias.png') }}" alt="CAPPIAS" class="h-10 w-auto"></a>
-            <div class="flex gap-4">
+            <div class="flex flex-wrap items-center justify-end gap-3 sm:gap-4">
+                <a href="/" class="font-semibold text-gray-600 hover:text-green-600">← Volver al Inicio</a>
                 <a href="/vitrina/cursos" class="font-semibold text-green-600">Cursos</a>
                 <a href="/vitrina/productos" class="font-semibold text-gray-600 hover:text-green-600">Productos</a>
+                <a href="/vitrina/ferias" class="font-semibold text-gray-600 hover:text-green-600">Ferias</a>
                 <button type="button" data-theme-toggle class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white p-2 text-gray-700" aria-label="Activar modo oscuro" aria-pressed="false" title="Activar modo oscuro"><i class="fas fa-moon" aria-hidden="true"></i></button>
             </div>
         </div>
     </nav>
 
     <main class="mx-auto mt-8 max-w-7xl p-4 sm:p-6">
-        <h1 class="mb-6 text-3xl font-bold text-gray-800">Nuestros Cursos</h1>
+        <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <h1 class="text-3xl font-bold text-gray-800 dark:text-gray-100">Nuestros Cursos</h1>
+            <a href="/" class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"><i class="fas fa-arrow-left" aria-hidden="true"></i> Volver a la Página Principal</a>
+        </div>
         @if($cursos->isEmpty())
             <p class="rounded-xl border border-gray-200 bg-white p-6 text-gray-600">No hay cursos disponibles en este momento.</p>
         @else
@@ -35,7 +39,7 @@
                     <article class="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
                         @if($curso->imagen_url)
                             <a href="{{ asset('storage/' . $curso->imagen_url) }}" target="_blank" rel="noopener" aria-label="Ver afiche de {{ $curso->nombre }}">
-                                <img src="{{ asset('storage/' . $curso->imagen_url) }}" alt="Afiche del curso {{ $curso->nombre }}" class="max-h-[36rem] w-full bg-gray-50 object-contain">
+                                <img src="{{ asset('storage/' . $curso->imagen_url) }}" alt="Afiche del curso {{ $curso->nombre }}" loading="lazy" decoding="async" class="max-h-[36rem] w-full bg-gray-50 object-contain">
                             </a>
                         @else
                             <div class="flex h-64 w-full items-center justify-center bg-gray-100 text-gray-400"><i class="fas fa-book fa-3x" aria-hidden="true"></i></div>
@@ -68,6 +72,9 @@
                         </div>
                     </article>
                 @endforeach
+            </div>
+            <div class="mt-6">
+                {{ $cursos->links() }}
             </div>
         @endif
     </main>

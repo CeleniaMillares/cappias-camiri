@@ -8,11 +8,14 @@ use App\Models\Socio;
 use App\Models\Rol;
 use App\Models\CuotaSocio;
 use App\Models\Parametro;
+use App\Notifications\PagoPendienteConfirmacion;
 use App\Support\InsensitiveSearch;
+use App\Support\RoleNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class SocioController extends Controller
@@ -20,12 +23,13 @@ class SocioController extends Controller
     public function index(Request $request) {
         /** @var \App\Models\Usuario $user */
         $user = Auth::user();
-        if ($user->hasRole('Socio/Instructor')) {
+        if ($user->hasRole('Socio/Instructor') && ! $user->hasRole('Administrador') && ! $user->hasRole('Directiva')) {
             return redirect('/admin/mi-perfil-socio');
         }
 
         $buscar = $request->input('buscar');
-        $socios = Socio::with(['usuario'])
+        $orden = $request->input('orden', 'recientes');
+        $sociosQuery = Socio::with(['usuario'])
             ->when($buscar, function($q) use ($buscar) {
                 $q->where(function ($q) use ($buscar) {
                     $q->where(function ($q) use ($buscar) {
@@ -34,23 +38,34 @@ class SocioController extends Controller
                         InsensitiveSearch::whereContains($q, 'ci', $buscar);
                     });
                 });
-            })->get();
+            });
+
+        if ($orden === 'antiguos') {
+            $sociosQuery->orderBy('created_at', 'asc');
+        } elseif ($orden === 'nombre_asc') {
+            $sociosQuery->join('usuarios', 'socios.id_usuario', '=', 'usuarios.id_usuario')
+                ->orderBy('usuarios.nombre', 'asc')
+                ->select('socios.*');
+        } else {
+            $sociosQuery->orderByDesc('created_at');
+        }
+
+        $socios = $sociosQuery->paginate(15)->withQueryString();
 
         $mesActual = now()->format('Y-m');
-        
-        foreach ($socios as $socio) {
-            $socio->pago_mes_actual = $socio->cuotas()
-                ->where('tipo', 'MENSUALIDAD')
-                ->where('periodo', $mesActual)
-                ->where('estado', 'CONFIRMADO')
-                ->exists();
+        $socios->getCollection()->load(['cuotas' => fn ($q) => $q->where('estado', 'PENDIENTE')->orderByDesc('created_at')->orderByDesc('id_cuota')]);
+        $sociosPagados = CuotaSocio::whereIn('id_socio', $socios->pluck('id_socio'))
+            ->where('tipo', 'MENSUALIDAD')
+            ->where('periodo', $mesActual)
+            ->where('estado', 'CONFIRMADO')
+            ->pluck('id_socio')
+            ->flip();
 
-            $cuotasPendientes = $socio->cuotas()
-                ->where('estado', 'PENDIENTE')
-                ->get();
-            $socio->cuotasPendientes = $cuotasPendientes;
-            $socio->totalPendiente = $cuotasPendientes
-                ->sum(fn ($cuota) => $cuota->monto - $cuota->monto_efectivo);
+        foreach ($socios as $socio) {
+            $socio->pago_mes_actual = $sociosPagados->has($socio->id_socio);
+            $cuotasPendientes = $socio->cuotas->where('estado', 'PENDIENTE')->values();
+            $socio->setRelation('cuotasPendientes', $cuotasPendientes);
+            $socio->totalPendiente = $cuotasPendientes->sum(fn ($cuota) => $cuota->monto - $cuota->monto_efectivo);
             $socio->totalAbonado = $cuotasPendientes->sum('monto_efectivo');
             $conceptos = [];
             $metodos = [];
@@ -60,21 +75,16 @@ class SocioController extends Controller
                 if ($cuota->tipo === 'MATRICULA' && !in_array('Matrícula', $conceptos, true)) {
                     $conceptos[] = 'Matrícula';
                 }
-
                 if ($cuota->tipo === 'MENSUALIDAD' && $cuota->periodo) {
                     $periodosPendientes[] = $cuota->periodo;
                 }
-
                 if (!in_array($cuota->metodo, $metodos, true)) {
                     $metodos[] = $cuota->metodo;
                 }
             }
 
-            $periodosPendientes = collect($periodosPendientes)->unique()->sort()->values();
-            foreach ($periodosPendientes as $periodo) {
-                $conceptos[] = ucfirst(
-                    Carbon::createFromFormat('Y-m', $periodo)->translatedFormat('F Y')
-                );
+            foreach (collect($periodosPendientes)->unique()->sort()->values() as $periodo) {
+                $conceptos[] = ucfirst(Carbon::createFromFormat('Y-m', $periodo)->translatedFormat('F Y'));
             }
 
             $socio->conceptosPendientes = $conceptos;
@@ -97,7 +107,7 @@ class SocioController extends Controller
             'nombre' => ['required', 'string', 'max:150', 'regex:/^[\pL\s\-]+$/u'],
             'correo' => 'required|email|unique:usuarios,correo',
             'contrasena' => 'required|min:6',
-            'ci' => ['required', 'string', 'regex:/^[0-9]{6,10}(-[A-Za-z0-9]{1,2})?$/', 'unique:socios,ci'],
+            'ci' => ['required', 'string', 'regex:/^[0-9]{7,8}$/', 'unique:socios,ci'],
             'telefono' => ['required', 'string', 'regex:/^[0-9]{7,8}$/'],
             'metodo_pago' => 'required|in:EFECTIVO,QR,MIXTO',
             'monto_efectivo' => [
@@ -141,6 +151,7 @@ class SocioController extends Controller
 
             CuotaSocio::create([
                 'id_socio' => $socio->id_socio,
+                'id_lote_pago' => (string) Str::uuid(),
                 'tipo' => 'MATRICULA',
                 'metodo' => $request->metodo_pago,
                 'estado' => $estado,
@@ -149,6 +160,10 @@ class SocioController extends Controller
                 'fecha_pago' => now()->toDateString(),
             ]);
         });
+
+        if (($estado ?? null) === 'PENDIENTE') {
+            RoleNotifier::notifyRoleOnce('Directiva', new PagoPendienteConfirmacion('matricula', '/admin/socios'), ['origen' => 'matricula']);
+        }
 
         return redirect('/admin/socios')->with('success', 'Socio inscrito correctamente.');
     }
@@ -258,8 +273,9 @@ class SocioController extends Controller
         
         $creados = [];
         $saltados = [];
+        $idLote = (string) Str::uuid();
 
-        DB::transaction(function () use ($socio, $fechaInicio, $meses, $montoMensualidad, $request, $estado, $efectivoPorMesCentavos, &$efectivoRestanteCentavos, &$creados, &$saltados) {
+        DB::transaction(function () use ($socio, $fechaInicio, $meses, $montoMensualidad, $request, $estado, $idLote, $efectivoPorMesCentavos, &$efectivoRestanteCentavos, &$creados, &$saltados) {
             $cursor = $fechaInicio->copy();
             $contador = 0;
             
@@ -281,6 +297,7 @@ class SocioController extends Controller
 
                     CuotaSocio::create([
                         'id_socio' => $socio->id_socio,
+                        'id_lote_pago' => $idLote,
                         'tipo' => 'MENSUALIDAD',
                         'metodo' => $request->metodo_pago,
                         'estado' => $estado,
@@ -300,8 +317,9 @@ class SocioController extends Controller
         if (count($saltados) > 0) {
             $mensaje .= ' Se omitieron ' . count($saltados) . ' ya registrados.';
         }
-        if ($estado === 'PENDIENTE') {
+        if ($estado === 'PENDIENTE' && count($creados) > 0) {
             $mensaje .= ' Quedan pendientes de verificación QR.';
+            RoleNotifier::notifyRoleOnce('Directiva', new PagoPendienteConfirmacion('mensualidad', '/admin/socios'), ['origen' => 'mensualidad']);
         }
 
         return redirect('/admin/socios')->with('success', $mensaje);
@@ -360,7 +378,87 @@ class SocioController extends Controller
 
     public function historial($id_socio) {
         $socio = Socio::with(['usuario'])->findOrFail($id_socio);
-        $cuotas = $socio->cuotas()->orderBy('fecha_pago', 'desc')->get();
-        return view('admin.socios.historial', compact('socio', 'cuotas'));
+        $cuotas = $socio->cuotas()->orderBy('fecha_pago', 'desc')->orderBy('created_at', 'desc')->get();
+
+        $lotes = $cuotas->groupBy(function ($cuota) {
+            return $cuota->id_lote_pago ?: 'cuota-'.$cuota->id_cuota;
+        })->map(function ($grupo) {
+            $ordenadas = $grupo->sortBy('periodo')->values();
+            $primera = $ordenadas->first();
+            $periodos = $ordenadas->pluck('periodo')->filter()->values();
+            $periodoResumen = '-';
+            if ($periodos->count() === 1) {
+                $periodoResumen = ucfirst(Carbon::createFromFormat('Y-m', $periodos->first())->translatedFormat('F Y'));
+            } elseif ($periodos->count() > 1) {
+                $periodoResumen = ucfirst(Carbon::createFromFormat('Y-m', $periodos->first())->translatedFormat('F Y'))
+                    .' a '.ucfirst(Carbon::createFromFormat('Y-m', $periodos->last())->translatedFormat('F Y'));
+            }
+
+            $tipos = $ordenadas->pluck('tipo')->unique()->values();
+            $tipo = $tipos->count() === 1 ? $tipos->first() : 'VARIOS';
+            $metodos = $ordenadas->pluck('metodo')->unique()->values();
+            $estados = $ordenadas->pluck('estado')->unique()->values();
+
+            return (object) [
+                'id_lote_pago' => $primera->id_lote_pago ?: $primera->id_cuota,
+                'es_lote' => (bool) $primera->id_lote_pago,
+                'fecha_pago' => $ordenadas->max('fecha_pago'),
+                'tipo' => $tipo,
+                'periodo_resumen' => $periodoResumen,
+                'metodo' => $metodos->count() === 1 ? $metodos->first() : 'MIXTO',
+                'estado' => $estados->count() === 1 ? $estados->first() : 'PARCIAL',
+                'monto_total' => $ordenadas->sum('monto'),
+                'cantidad' => $ordenadas->count(),
+            ];
+        })->values();
+
+        return view('admin.socios.historial', compact('socio', 'cuotas', 'lotes'));
+    }
+
+    public function descargarRecibo($id_lote_pago) {
+        $cuotas = CuotaSocio::with('socio.usuario')
+            ->where('id_lote_pago', $id_lote_pago)
+            ->orderBy('fecha_pago')
+            ->orderBy('periodo')
+            ->get();
+
+        if ($cuotas->isEmpty()) {
+            $cuota = CuotaSocio::with('socio.usuario')->findOrFail($id_lote_pago);
+            $cuotas = collect([$cuota]);
+        }
+
+        $primera = $cuotas->first();
+        $nombre = $primera->socio->usuario->nombre ?? 'N/A';
+        $detalles = $cuotas->map(function ($cuota) {
+            $concepto = $cuota->tipo === 'MENSUALIDAD'
+                ? 'Mensualidad '.($cuota->periodo ? Carbon::createFromFormat('Y-m', $cuota->periodo)->translatedFormat('F Y') : '')
+                : 'Matrícula de socio';
+            return [
+                'descripcion' => $concepto,
+                'cantidad' => 1,
+                'subtotal' => (float) $cuota->monto,
+            ];
+        })->values()->all();
+
+        $titulo = $cuotas->count() > 1 ? 'RECIBO CONSOLIDADO DE PAGOS' : 'RECIBO DE PAGO';
+        $metodos = $cuotas->pluck('metodo')->unique()->values();
+        $estados = $cuotas->pluck('estado')->unique()->values();
+        $conceptos = collect($detalles)->pluck('descripcion')->implode(', ');
+
+        $recibo = [
+            'titulo' => $titulo,
+            'numero' => 'LOTE-'.substr((string) $id_lote_pago, 0, 8),
+            'fecha' => $cuotas->sortByDesc('created_at')->first()?->created_at ?? $cuotas->max('fecha_pago'),
+            'nombre' => $nombre,
+            'identificador' => 'CI: '.($primera->socio->ci ?? 'N/A').' | Concepto: '.$conceptos,
+            'metodo_pago' => $metodos->count() === 1 ? $metodos->first() : 'VARIOS',
+            'monto' => (float) $cuotas->sum('monto'),
+            'estado' => $estados->count() === 1 ? $estados->first() : 'PARCIAL',
+            'detalles' => $detalles,
+        ];
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.recibo', compact('recibo'))
+            ->setPaper('a4', 'portrait')
+            ->download('recibo-lote-'.substr((string) $id_lote_pago, 0, 8).'.pdf');
     }
 }

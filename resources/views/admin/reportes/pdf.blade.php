@@ -34,7 +34,7 @@
 
     <div class="info">
         <p><strong>Periodo:</strong> {{ \Carbon\Carbon::parse($fechaInicio)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($fechaFin)->format('d/m/Y') }}</p>
-        <p><strong>Fecha de emisión:</strong> {{ now()->format('d/m/Y H:i') }}</p>
+        <p><strong>Fecha de emisión:</strong> {{ now()->timezone('America/La_Paz')->format('d/m/Y H:i') }}</p>
     </div>
 
     <h2>Resumen financiero</h2>
@@ -61,7 +61,7 @@
         <tbody>
             @forelse($ventas as $venta)
                 <tr>
-                    <td>{{ $venta->created_at->format('d/m/Y H:i') }}</td>
+                    <td>{{ $venta->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</td>
                     <td>{{ $venta->directiva->nombre ?? 'N/A' }}</td>
                     <td>{{ $venta->feria->nombre ?? 'Sede CAPPIAS' }}</td>
                     <td class="number">{{ number_format($venta->total, 2) }}</td>
@@ -79,7 +79,7 @@
         <tbody>
             @forelse($inscripciones as $inscripcion)
                 <tr>
-                    <td>{{ $inscripcion->created_at->format('d/m/Y H:i') }}</td>
+                    <td>{{ $inscripcion->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</td>
                     <td>{{ $inscripcion->alumno->nombres ?? 'N/A' }}</td>
                     <td>{{ $inscripcion->horarioCurso->curso->nombre ?? 'N/A' }}</td>
                     <td class="number">{{ number_format($inscripcion->horarioCurso->curso->costo ?? 0, 2) }}</td>

@@ -46,7 +46,7 @@
             <tbody>
                 @foreach($ultimasVentas as $venta)
                 <tr class="border-b">
-                    <td class="py-2">{{ $venta->created_at->format('H:i') }}</td>
+                    <td class="py-2">{{ $venta->created_at->timezone('America/La_Paz')->format('H:i') }}</td>
                     <td class="py-2">{{ $venta->directiva->nombre }}</td>
                     <td class="py-2 text-right font-bold text-green-600">Bs. {{ number_format($venta->total, 2) }}</td>
                 </tr>

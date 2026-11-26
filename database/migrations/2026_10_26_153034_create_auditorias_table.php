@@ -9,10 +9,13 @@ return new class extends Migration {
             $table->uuid('id_auditoria')->primary();
             $table->uuid('id_usuario')->nullable();
             $table->string('nombre_usuario', 150);
-            $table->string('accion', 100);  
-            $table->string('entidad', 100); 
+            $table->string('accion', 100);
+            $table->string('entidad', 100);
+            $table->text('descripcion')->nullable();
+            $table->json('datos_anteriores')->nullable();
+            $table->json('datos_nuevos')->nullable();
             $table->timestamps();
-            
+
             $table->foreign('id_usuario')->references('id_usuario')->on('usuarios');
         });
     }

@@ -13,15 +13,32 @@
         </div>
     @endif
 
-    <form method="POST" action="/admin/ventas" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+    <form method="POST" action="/admin/ventas" enctype="multipart/form-data" class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
         @csrf
         <label class="block mb-2 font-semibold text-gray-700">Origen de la Venta:</label>
-        <select name="id_feria" class="w-full border-gray-300 p-2 mb-6 rounded-lg focus:ring-blue-500 focus:border-blue-500 border">
-            <option value="">Sede CAPPIAS</option>
-            @foreach($ferias as $feria)
-                <option value="{{ $feria->id_feria }}">{{ $feria->nombre }}</option>
-            @endforeach
+        <select name="id_feria" id="id_feria" class="w-full border-gray-300 p-2 mb-2 rounded-lg focus:ring-blue-500 focus:border-blue-500 border" onchange="actualizarRegistroTardio()">
+            <option value="" data-estado="">Sede CAPPIAS</option>
+            @if($feriasActivas->isNotEmpty())
+                <optgroup label="Ferias activas">
+                    @foreach($feriasActivas as $feria)
+                        <option value="{{ $feria->id_feria }}" data-estado="ACTIVA" {{ old('id_feria') == $feria->id_feria ? 'selected' : '' }}>{{ $feria->nombre }} ({{ $feria->fecha }})</option>
+                    @endforeach
+                </optgroup>
+            @endif
+            @if($feriasTerminadas->isNotEmpty())
+                <optgroup label="Ferias finalizadas (registro tardío)">
+                    @foreach($feriasTerminadas as $feria)
+                        <option value="{{ $feria->id_feria }}" data-estado="TERMINADO" {{ old('id_feria') == $feria->id_feria ? 'selected' : '' }}>{{ $feria->nombre }} ({{ $feria->fecha }})</option>
+                    @endforeach
+                </optgroup>
+            @endif
         </select>
+        <div id="div_registro_tardio" class="mb-6 hidden bg-amber-50 p-3 rounded-lg border border-amber-200">
+            <label class="flex items-start gap-2 cursor-pointer text-sm text-amber-800">
+                <input type="checkbox" name="registro_tardio" id="registro_tardio" value="1" class="mt-1 w-4 h-4 text-amber-600 rounded" {{ old('registro_tardio') ? 'checked' : '' }}>
+                <span>Confirmo que es un registro tardío de una venta ya realizada en esta feria finalizada.</span>
+            </label>
+        </div>
 
         <h3 class="text-lg font-bold border-b pb-2 mb-4 text-gray-800">Productos</h3>
         <div id="productos-container" class="space-y-4 mb-4">
@@ -80,11 +97,11 @@
             <p class="font-bold text-blue-800 mb-2">Escanee el QR de CAPPIAS</p>
             
             @php
-                $qrSrc = $qrImage ? asset('storage/' . $qrImage) : null;
+                $qrSrc = $qr_oficial ? asset('storage/' . $qr_oficial) : null;
             @endphp
 
             @if($qrSrc)
-                <img id="qr_image" src="{{ $qrSrc }}" class="mx-auto w-40 h-40 object-contain border p-2 bg-white rounded shadow-sm" alt="QR CAPPIAS">
+                <img id="qr_image" src="{{ $qrSrc }}" class="mx-auto w-48 h-48 object-contain border p-2 bg-white rounded shadow-sm" alt="QR CAPPIAS">
             @else
                 <div id="qr_placeholder" class="mx-auto w-40 h-40 bg-yellow-50 border-2 border-dashed border-yellow-300 rounded flex flex-col items-center justify-center text-yellow-700 p-3">
                     <i class="fas fa-qrcode text-3xl mb-2"></i>
@@ -93,19 +110,18 @@
                     <img id="qr_image" class="hidden mx-auto w-full h-full object-contain" alt="QR temporal">
                 </div>
             @endif
-            
-            <label class="flex items-center justify-center gap-2 mt-4 cursor-pointer">
-                <input type="checkbox" name="confirmar_qr" value="1" class="w-5 h-5 text-blue-600 rounded">
-                <span class="font-bold text-blue-800 text-sm">Confirmo que el pago ya fue recibido</span>
-            </label>
-
             <div class="mt-4 pt-3 border-t border-blue-200">
                 <p class="text-xs text-red-600 font-semibold mb-2"><i class="fas fa-exclamation-triangle"></i> ¿El QR no funciona?</p>
                 <label for="qr_alternativo" class="cursor-pointer inline-block bg-white text-blue-600 border border-blue-300 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition text-xs font-semibold shadow-sm">
                     <i class="fas fa-upload mr-1"></i> Subir QR temporal
                 </label>
-                <input type="file" id="qr_alternativo" accept="image/*" class="hidden" onchange="cambiarQR(event)">
+                <input type="file" id="qr_alternativo" name="qr_alternativo" accept="image/*" class="hidden" onchange="cambiarQR(event)">
             </div>
+            
+            <label class="flex items-center justify-center gap-2 mt-4 cursor-pointer">
+                <input type="checkbox" name="confirmar_qr" value="1" class="w-5 h-5 text-blue-600 rounded">
+                <span class="font-bold text-blue-800 text-sm">Confirmo que el pago ya fue recibido</span>
+            </label>
         </div>
 
         <div class="bg-gray-50 p-4 rounded-lg mb-6 flex justify-between items-center border border-gray-200">
@@ -258,9 +274,21 @@
         }
     }
 
+    function actualizarRegistroTardio() {
+        const select = document.getElementById('id_feria');
+        const option = select.options[select.selectedIndex];
+        const esTerminada = option && option.getAttribute('data-estado') === 'TERMINADO';
+        const div = document.getElementById('div_registro_tardio');
+        const check = document.getElementById('registro_tardio');
+        div.classList.toggle('hidden', !esTerminada);
+        check.required = esTerminada;
+        if (!esTerminada) check.checked = false;
+    }
+
     $(document).ready(function() {
         inicializarSelect2();
         actualizarMetodoPago();
+        actualizarRegistroTardio();
     });
 </script>
 @endsection

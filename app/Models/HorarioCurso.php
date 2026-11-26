@@ -9,7 +9,7 @@ class HorarioCurso extends Model {
     protected $primaryKey = 'id_horario_curso';
     public $incrementing = false;
     protected $keyType = 'string';
-    protected $fillable = ['id_curso', 'dia_semana', 'hora_inicio', 'hora_fin', 'fecha_inicio', 'fecha_fin', 'cupo_maximo'];
+    protected $fillable = ['id_curso', 'dia_semana', 'hora_inicio', 'hora_fin', 'fecha_inicio', 'fecha_fin', 'cupo_maximo', 'fecha_limite_inscripcion'];
 
     public function curso() {
         return $this->belongsTo(Curso::class, 'id_curso', 'id_curso');

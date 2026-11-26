@@ -21,28 +21,43 @@
     @endif
 
     <div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100">
-        <form method="POST" action="/admin/ferias">
+        <form method="POST" action="/admin/ferias" enctype="multipart/form-data">
             @csrf
             
             <div class="mb-5">
                 <label class="block mb-2 font-semibold text-gray-700">Nombre de la Feria:</label>
-                <input type="text" name="nombre" value="{{ old('nombre') }}" placeholder="Ej: Feria de Artesanías 2026" class="w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" required>
+                <input type="text" name="nombre" value="{{ old('nombre') }}" class="w-full border-gray-300 rounded-lg shadow-sm p-3 border" required>
             </div>
 
             <div class="mb-5">
-                <label class="block mb-2 font-semibold text-gray-700">Fecha del Evento:</label>
-                <input type="date" name="fecha" value="{{ old('fecha') }}" class="w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" required>
+                <label class="block mb-2 font-semibold text-gray-700">Descripción:</label>
+                <textarea name="descripcion" rows="3" class="w-full border-gray-300 rounded-lg shadow-sm p-3 border">{{ old('descripcion') }}</textarea>
             </div>
 
-            <div class="mb-8">
+            <div class="mb-5 grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="block mb-2 font-semibold text-gray-700">Fecha Inicio:</label>
+                    <input type="date" name="fecha" value="{{ old('fecha') }}" class="w-full border-gray-300 rounded-lg shadow-sm p-3 border" required>
+                </div>
+                <div>
+                    <label class="block mb-2 font-semibold text-gray-700">Fecha Fin (opcional):</label>
+                    <input type="date" name="fecha_fin" value="{{ old('fecha_fin') }}" class="w-full border-gray-300 rounded-lg shadow-sm p-3 border">
+                </div>
+            </div>
+
+            <div class="mb-5">
+                <label class="block mb-2 font-semibold text-gray-700">Fecha Límite de Confirmación (opcional):</label>
+                <input type="date" name="fecha_limite_confirmacion" value="{{ old('fecha_limite_confirmacion') }}" class="w-full border-gray-300 rounded-lg shadow-sm p-3 border">
+            </div>
+
+            <div class="mb-5">
                 <label class="block mb-2 font-semibold text-gray-700">Lugar:</label>
-                <input type="text" name="lugar" value="{{ old('lugar') }}" placeholder="Ej: Plaza Principal de Camiri" class="w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border" required>
+                <input type="text" name="lugar" value="{{ old('lugar') }}" class="w-full border-gray-300 rounded-lg shadow-sm p-3 border" required>
             </div>
 
             <div class="mb-6">
                 <label class="block mb-2 font-semibold text-gray-700">Imagen de Publicidad (Opcional):</label>
                 <input type="file" name="imagen_url" accept="image/*" class="w-full border p-2 rounded bg-gray-50">
-                <p class="text-xs text-gray-500 mt-1">Sube un afiche para mostrar en la web.</p>
             </div>
 
             <button type="submit" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition w-full font-bold shadow-sm flex justify-center items-center gap-2">

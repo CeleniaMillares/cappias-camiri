@@ -6,9 +6,9 @@
     <p class="text-gray-500 text-sm mt-1">Historial de ganancias abonadas por tus ventas.</p>
 </div>
 
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-    <table class="w-full text-left text-sm text-gray-600">
-        <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+        <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
             <tr>
                 <th class="p-4">Fecha del Pago</th>
                 <th class="p-4">Monto Bruto</th>
@@ -18,10 +18,10 @@
                 <th class="p-4">Estado</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100">
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
             @forelse($pagos as $pago)
-            <tr class="hover:bg-gray-50 transition">
-                <td class="p-4">{{ $pago->created_at->format('d/m/Y H:i') }}</td>
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
+                <td class="p-4">{{ $pago->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</td>
                 <td class="p-4">Bs. {{ number_format($pago->monto_bruto, 2) }}</td>
                 <td class="p-4 text-red-600">- Bs. {{ number_format($pago->comision, 2) }}</td>
                 <td class="p-4 font-bold text-green-600">Bs. {{ number_format($pago->monto_neto, 2) }}</td>
@@ -42,5 +42,10 @@
             @endforelse
         </tbody>
     </table>
+    @if($pagos->hasPages())
+    <div class="p-4 border-t border-gray-100 dark:border-gray-700">
+        {{ $pagos->links() }}
+    </div>
+    @endif
 </div>
 @endsection

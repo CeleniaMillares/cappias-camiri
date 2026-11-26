@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -46,23 +46,23 @@
                 <i class="fas fa-chart-pie w-5 text-center"></i> Panel de Control
             </a>
 
-            <!-- 2. OPERACIONES (Directiva) -->
+            <!-- 2. GESTIÓN DIRECTIVA -->
             @if(Auth::user()->hasRole('Directiva'))
-            <p class="text-[10px] text-slate-500 uppercase font-bold px-3 mb-2 mt-6 tracking-wider">Operaciones</p>
+            <p class="text-[10px] text-slate-500 uppercase font-bold px-3 mb-2 mt-6 tracking-wider">Gestión Directiva</p>
             
-            <a href="/admin/cursos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/cursos*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/cursos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/cursos*') && !request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-chalkboard-teacher w-5 text-center"></i> Cursos
             </a>
-            <a href="/admin/alumnos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/alumnos*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/alumnos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/alumnos*') && !request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-user-graduate w-5 text-center"></i> Alumnos
             </a>
-            <a href="/admin/productos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/productos*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/productos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/productos*') && !request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-box-open w-5 text-center"></i> Productos
             </a>
             <a href="/admin/categorias" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/categorias*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-tags w-5 text-center"></i> Categorías
             </a>
-            <a href="/admin/ferias" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/ferias*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/ferias" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/ferias*') && !request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-store w-5 text-center"></i> Ferias
             </a>
             <a href="/admin/socios" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/socios*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
@@ -71,44 +71,42 @@
 
             <!-- 3. FINANZAS (Directiva) -->
             <p class="text-[10px] text-slate-500 uppercase font-bold px-3 mb-2 mt-6 tracking-wider">Finanzas</p>
-            <a href="/admin/ventas" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/ventas*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/ventas" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/ventas*') && !request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-shopping-cart w-5 text-center"></i> Ventas
             </a>
-            <a href="/admin/pagos-socios" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/pagos-socios*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/pagos-socios" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/pagos-socios*') && !request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-hand-holding-usd w-5 text-center"></i> Pagos a Socios
             </a>
             <a href="/admin/reportes" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/reportes*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-chart-line w-5 text-center"></i> Reportes
             </a>
+
             @endif
 
             <!-- 4. MI ESPACIO (Socio/Instructor) -->
             @if(Auth::user()->hasRole('Socio/Instructor'))
             <p class="text-[10px] text-slate-500 uppercase font-bold px-3 mb-2 mt-6 tracking-wider">Mi Espacio</p>
             
-            <a href="/admin/cursos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/cursos*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/cursos?mis=1" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/cursos*') && request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-chalkboard-teacher w-5 text-center"></i> Mis Cursos
             </a>
-            <a href="/admin/alumnos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/alumnos*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
-                <i class="fas fa-user-graduate w-5 text-center"></i> Alumnos
-            </a>
-            <a href="/admin/productos" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/productos*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/productos?mis=1" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/productos*') && request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-box-open w-5 text-center"></i> Mis Productos
             </a>
-            <a href="/admin/ventas" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/ventas*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+            <a href="/admin/ventas?mis=1" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/ventas*') && request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-shopping-cart w-5 text-center"></i> Mis Ventas
             </a>
-            <a href="/admin/pagos-socios" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/pagos-socios*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
-                <i class="fas fa-hand-holding-usd w-5 text-center"></i> Mis Pagos
-            </a>
-            <a href="/admin/mi-perfil-socio" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/mi-perfil-socio*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
-                <i class="fas fa-user-circle w-5 text-center"></i> Mi Perfil
-            </a>
+                <a href="/admin/ferias?mis=1" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/ferias*') && request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fas fa-store w-5 text-center"></i> Mis Ferias
+                </a>
+                <a href="/admin/pagos-socios?mis=1" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/pagos-socios*') && request('mis') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+                    <i class="fas fa-hand-holding-usd w-5 text-center"></i> Mis Pagos
+                </a>
             @endif
 
-            <!-- 6. ADMINISTRACIÓN (Admin) -->
+            <!-- 5. ADMINISTRACIÓN DEL SISTEMA (Admin) -->
             @if(Auth::user()->hasRole('Administrador'))
-            <p class="text-[10px] text-slate-500 uppercase font-bold px-3 mb-2 mt-6 tracking-wider">Sistema</p>
+            <p class="text-[10px] text-slate-500 uppercase font-bold px-3 mb-2 mt-6 tracking-wider">Administración del Sistema</p>
             
             <a href="/admin/usuarios" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/usuarios*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-users w-5 text-center"></i> Usuarios
@@ -121,6 +119,21 @@
             </a>
             <a href="/admin/backups" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/backups*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
                 <i class="fas fa-database w-5 text-center"></i> Respaldos
+            </a>
+            @endif
+
+            @php($esAdminODirectiva = Auth::user()->hasRole('Administrador') || Auth::user()->hasRole('Directiva'))
+            @php($esSoloSocio = Auth::user()->hasRole('Socio/Instructor') && !$esAdminODirectiva)
+            @if($esAdminODirectiva || $esSoloSocio)
+            <p class="text-[10px] text-slate-500 uppercase font-bold px-3 mb-2 mt-6 tracking-wider">Cuenta</p>
+            @endif
+            @if($esAdminODirectiva)
+            <a href="/admin/mi-perfil" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/mi-perfil') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+                <i class="fas fa-user-circle w-5 text-center"></i> Mi Perfil
+            </a>
+            @elseif($esSoloSocio)
+            <a href="/admin/mi-perfil-socio" class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 {{ request()->is('admin/mi-perfil-socio*') ? 'bg-blue-600 text-white font-semibold shadow-md' : 'hover:bg-slate-800 hover:text-white' }}">
+                <i class="fas fa-user-circle w-5 text-center"></i> Mi Perfil
             </a>
             @endif
         </nav>
@@ -152,6 +165,53 @@
                 <button type="button" data-theme-toggle class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white p-2 text-gray-600 transition hover:bg-gray-50" aria-label="Activar modo oscuro" aria-pressed="false" title="Activar modo oscuro">
                     <i class="fas fa-moon" aria-hidden="true"></i>
                 </button>
+
+                @php($notificacionesNoLeidas = $notificacionesNoLeidas ?? collect())
+                @php($notifCount = $notificacionesNoLeidasCount ?? $notificacionesNoLeidas->count())
+                <div class="relative" id="notif-wrap">
+                    <button type="button" id="notif-toggle" class="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white p-2 text-gray-600 transition hover:bg-gray-50" aria-label="Notificaciones" aria-haspopup="true" aria-expanded="false">
+                        <i class="fas fa-bell" aria-hidden="true"></i>
+                        @if($notifCount > 0)
+                        <span class="absolute top-0 right-0 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full">{{ $notifCount > 9 ? '9+' : $notifCount }}</span>
+                        @endif
+                    </button>
+                    <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-gray-200 rounded-xl shadow-xl z-40 overflow-hidden">
+                        <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                            <p class="text-sm font-bold text-gray-800">Notificaciones</p>
+                            @if($notifCount > 0)
+                            <form method="POST" action="/admin/notificaciones/leidas">
+                                @csrf
+                                <button type="submit" class="text-xs text-blue-600 hover:underline font-semibold">Marcar leídas</button>
+                            </form>
+                            @endif
+                        </div>
+                        <div class="max-h-96 overflow-y-auto">
+                            @forelse($notificacionesNoLeidas as $notif)
+                                @php($data = $notif->data ?? [])
+                                @php($tipo = $data['tipo'] ?? 'general')
+                                @php($color = $data['color'] ?? 'blue')
+                                @php($icono = $data['icono'] ?? 'fas fa-bell')
+                                @php($url = $data['url'] ?? '#')
+                                @php($badge = match($tipo) { 'directiva' => ['Directiva','bg-blue-100 text-blue-700'], 'socio' => ['Socio','bg-green-100 text-green-700'], 'alerta' => ['Alerta','bg-red-100 text-red-700'], default => ['General','bg-gray-100 text-gray-700'] })
+                                @php($iconBg = match($color) { 'red' => 'bg-red-100 text-red-600', 'green' => 'bg-green-100 text-green-600', 'yellow' => 'bg-yellow-100 text-yellow-700', default => 'bg-blue-100 text-blue-600' })
+                                <a href="{{ $url }}" class="flex gap-3 px-4 py-3 hover:bg-gray-50 border-b border-gray-50 last:border-b-0">
+                                    <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 {{ $iconBg }}"><i class="{{ $icono }} text-sm"></i></div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2 mb-0.5">
+                                            <p class="text-xs font-bold text-gray-800 truncate">{{ $data['titulo'] ?? 'Notificación' }}</p>
+                                            <span class="text-[10px] px-1.5 py-0.5 rounded-full font-semibold {{ $badge[1] }}">{{ $badge[0] }}</span>
+                                        </div>
+                                        <p class="text-xs text-gray-600 leading-snug">{{ $data['mensaje'] ?? '' }}</p>
+                                        <p class="text-[10px] text-gray-400 mt-1">{{ $notif->created_at?->timezone('America/La_Paz')->format('d/m/Y H:i') }}</p>
+                                    </div>
+                                </a>
+                            @empty
+                                <div class="px-4 py-8 text-center text-sm text-gray-500">No tienes notificaciones sin leer.</div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
                 <div class="text-right hidden md:block">
                     <p class="text-sm font-bold text-gray-800">{{ Auth::user()->nombre ?? 'Usuario' }}</p>
                     <p class="text-[11px] text-blue-600 font-bold uppercase tracking-wider">{{ Auth::user()->roles->first()->nombre ?? 'Sin Rol' }}</p>
@@ -169,6 +229,21 @@
     </div>
 
 <script>
+    (function () {
+        const wrap = document.getElementById('notif-wrap');
+        const toggle = document.getElementById('notif-toggle');
+        const dropdown = document.getElementById('notif-dropdown');
+        if (wrap && toggle && dropdown) {
+            function closeNotif() { dropdown.classList.add('hidden'); toggle.setAttribute('aria-expanded', 'false'); }
+            toggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const hidden = dropdown.classList.toggle('hidden');
+                toggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+            });
+            document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) closeNotif(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNotif(); });
+        }
+    })();
     (function () {
         const sidebar = document.getElementById('app-sidebar');
         const backdrop = document.getElementById('sidebar-backdrop');

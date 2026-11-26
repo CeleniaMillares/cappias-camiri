@@ -42,7 +42,8 @@
                 @csrf
                 <div class="mb-4">
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Subir nueva imagen de QR:</label>
-                    <input type="file" name="qr_image" accept="image/*" class="w-full border p-2 rounded bg-gray-50 text-sm" required>
+                    <input type="file" name="qr_image" accept="image/*" required
+                        class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
                 </div>
                 <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-green-700 dark:hover:bg-green-500 w-full text-sm">
                     <i class="fas fa-upload mr-2"></i> Actualizar Imagen Oficial
@@ -56,7 +57,7 @@
             <form method="POST" action="/admin/parametros">
                 @csrf
                 @foreach($parametros as $param)
-                    @if($param->clave !== 'qr_image_url') <!-- Ocultamos el QR de la lista de texto -->
+                    @if(!in_array($param->clave, ['qr_oficial', 'qr_image_url'], true)) <!-- Ocultamos el QR de la lista de texto -->
                     <div class="mb-4">
                         <label class="block mb-1 font-semibold text-sm text-gray-700 capitalize">{{ str_replace('_', ' ', $param->clave) }}:</label>
                         @php

@@ -15,10 +15,10 @@ class CheckRole
             return redirect('/login');
         }
 
-        $tienePermiso = $usuario->roles()->whereIn('nombre', $roles)->exists();
+        $usuario->loadMissing('roles');
+        $tienePermiso = $usuario->hasAnyRole($roles);
 
         if (!$tienePermiso) {
-            // Si la petición espera JSON (API), devolvemos JSON
             if ($request->expectsJson()) {
                 return response()->json([
                     'error' => 'No tienes permisos para acceder a este recurso.',
@@ -26,8 +26,7 @@ class CheckRole
                 ], 403);
             }
 
-            // Si es la web, mostramos error 403 o redirigimos al dashboard
-            abort(403, 'No tienes permisos para acceder a esta sección.');
+            abort(403, 'No tienes permisos para acceder a esta secci?n.');
         }
 
         return $next($request);

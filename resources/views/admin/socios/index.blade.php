@@ -6,7 +6,7 @@
         <h1 class="text-2xl font-bold text-gray-800">Gestión de Socios</h1>
         <p class="text-gray-500 text-sm mt-1">Administra las matrículas, mensualidades y el estado de los socios.</p>
     </div>
-    <a href="/admin/socios/crear" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition shadow-sm flex items-center gap-2 font-semibold">
+    <a href="/admin/socios/crear" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-colors bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400 dark:text-gray-900">
         <i class="fas fa-user-plus"></i> Inscribir Nuevo Socio
     </a>
 </div>
@@ -25,12 +25,20 @@
 
 <!-- Buscador -->
 <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
-    <form method="GET" action="/admin/socios" class="flex gap-3 items-end">
+    <form method="GET" action="/admin/socios" class="flex flex-wrap gap-3 items-end">
         <div class="flex-1 min-w-[200px]">
             <label class="block text-sm font-semibold text-gray-700 mb-1">Buscar Socio:</label>
             <input type="text" name="buscar" value="{{ $buscar ?? '' }}" placeholder="Nombre o CI del socio..." class="w-full border-gray-300 rounded-lg shadow-sm p-2 border focus:ring-blue-500 focus:border-blue-500">
         </div>
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-blue-700 dark:hover:bg-blue-500 h-[42px]">
+        <div class="min-w-[180px]">
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Ordenar por:</label>
+            <select name="orden" class="w-full border-gray-300 rounded-lg shadow-sm p-2 border focus:ring-blue-500 focus:border-blue-500">
+                <option value="recientes" {{ ($orden ?? request('orden','recientes')) == 'recientes' ? 'selected' : '' }}>Más recientes primero</option>
+                <option value="antiguos" {{ ($orden ?? request('orden')) == 'antiguos' ? 'selected' : '' }}>Más antiguos primero</option>
+                <option value="nombre_asc" {{ ($orden ?? request('orden')) == 'nombre_asc' ? 'selected' : '' }}>Nombre A-Z</option>
+            </select>
+        </div>
+        <button type="submit" class="bg-cappias-green text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-cappias-green-dark h-[42px]">
             <i class="fas fa-search mr-2"></i> Filtrar
         </button>
         <a href="/admin/socios" class="inline-flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-gray-300 dark:hover:bg-gray-600 h-[42px]">
@@ -40,9 +48,9 @@
 </div>
 
 <!-- Tabla de Socios -->
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-    <table class="w-full text-left text-sm text-gray-600">
-        <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-x-auto">
+    <table class="min-w-full w-full text-left text-sm text-gray-600 dark:text-gray-200">
+        <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
             <tr>
                 <th class="p-4">Socio</th>
                 <th class="p-4">CI</th>
@@ -51,9 +59,9 @@
                 <th class="p-4">Acciones</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100">
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
             @forelse($socios as $socio)
-            <tr class="hover:bg-gray-50 transition">
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                 <!-- Datos del Socio -->
                 <td class="p-4">
                     <p class="font-bold text-gray-800">{{ $socio->usuario->nombre ?? 'N/A' }}</p>
@@ -82,48 +90,21 @@
                 </td>
                 
                 <!-- Acciones -->
-                <td class="p-4 flex flex-wrap gap-2 items-start">
-                    
-                    <!-- Botón para confirmar pago con detalle -->
-                    @if($socio->cuotasPendientes->isNotEmpty())
-                        <div class="bg-yellow-50 border border-yellow-300 rounded-lg p-3 min-w-[220px]">
-                            <p class="text-[10px] text-yellow-800 font-bold uppercase tracking-wide mb-1">
-                                <i class="fas fa-clock"></i> Pago pendiente de verificar
-                            </p>
-                            <p class="text-sm font-semibold text-gray-800">
-                                {{ implode(', ', $socio->conceptosPendientes) }}
-                            </p>
-                            <p class="text-xl font-extrabold text-yellow-900 mb-1">
-                                Bs. {{ number_format($socio->totalPendiente, 2) }}
-                            </p>
-                            @if($socio->totalAbonado > 0)
-                                <p class="text-[10px] text-gray-600 mb-1">
-                                    Ya abonado: Bs. {{ number_format($socio->totalAbonado, 2) }} (efectivo)
-                                </p>
-                            @endif
-                            <p class="text-[10px] text-gray-500 mb-2">
-                                Método(s): {{ $socio->cuotasPendientes->pluck('metodo')->unique()->implode(', ') ?: 'N/A' }}
-                            </p>
-                            <form method="POST" action="/admin/socios/{{ $socio->id_socio }}/confirmar-pendientes" onsubmit="return confirm('¿Confirmas todos los pagos pendientes por un total de Bs. {{ number_format($socio->totalPendiente, 2) }}?');">
+                <td class="p-4">
+                    <div class="flex flex-wrap gap-2">
+                        @if($socio->cuotasPendientes->isNotEmpty())
+                            <div class="w-full text-xs bg-yellow-50 border border-yellow-200 rounded p-2 mb-1 dark:bg-yellow-900/20 dark:border-yellow-700 text-left">
+                                <p class="font-semibold text-yellow-800 dark:text-yellow-300">Pago pendiente de verificar</p>
+                                <p class="text-gray-700 dark:text-gray-300">Bs. {{ number_format($socio->totalPendiente, 2) }} — {{ implode(', ', $socio->conceptosPendientes) }}</p>
+                                <p class="text-gray-500 dark:text-gray-400">Método(s): {{ $socio->cuotasPendientes->pluck('metodo')->unique()->implode(', ') ?: 'N/A' }}</p>
+                            </div>
+                            <form method="POST" action="/admin/socios/{{ $socio->id_socio }}/confirmar-pendientes" class="inline" onsubmit="return confirm('¿Confirmas todos los pagos pendientes por un total de Bs. {{ number_format($socio->totalPendiente, 2) }}?');">
                                 @csrf
-                                <button type="submit" class="bg-green-600 text-white px-3 py-2 rounded-lg text-xs font-bold hover:bg-green-700 shadow-sm w-full animate-pulse flex items-center justify-center gap-1">
-                                    <i class="fas fa-check-double"></i>
-                                    Confirmar Todos los Pagos
-                                </button>
+                                <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400 dark:text-gray-900"><i class="fas fa-check-double"></i> Confirmar</button>
                             </form>
-                        </div>
-                    @endif
-
-                    <div class="flex flex-col gap-2">
-                        <!-- Botón Pagar Mensualidad -->
-                        <a href="/admin/socios/{{ $socio->id_socio }}/pago-mensual" class="bg-blue-50 text-blue-600 border border-blue-200 px-3 py-2 rounded-lg text-xs font-bold hover:bg-blue-600 hover:text-white transition shadow-sm text-center">
-                            <i class="fas fa-money-bill-wave mr-1"></i> Pagar Mes
-                        </a>
-                        
-                        <!-- Botón Historial -->
-                        <a href="/admin/socios/{{ $socio->id_socio }}/historial" class="bg-gray-100 text-gray-700 border border-gray-200 px-3 py-2 rounded-lg text-xs font-bold hover:bg-gray-600 hover:text-white transition shadow-sm text-center">
-                            <i class="fas fa-history mr-1"></i> Historial
-                        </a>
+                        @endif
+                        <a href="/admin/socios/{{ $socio->id_socio }}/pago-mensual" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400 dark:text-gray-900"><i class="fas fa-money-bill-wave"></i> Pagar Mes</a>
+                        <a href="/admin/socios/{{ $socio->id_socio }}/historial" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-slate-700 hover:bg-slate-800 text-white dark:bg-slate-600 dark:hover:bg-slate-500 dark:text-white"><i class="fas fa-history"></i> Historial</a>
                     </div>
                 </td>
             </tr>
@@ -137,5 +118,8 @@
             @endforelse
         </tbody>
     </table>
+</div>
+<div class="mt-4">
+    {{ $socios->links() }}
 </div>
 @endsection

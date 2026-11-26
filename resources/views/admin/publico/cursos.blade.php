@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cursos - CAPPIAS Camiri</title>
     @include('partials.theme-head')
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="bg-gray-50">
     <nav class="bg-white shadow-sm p-4">
@@ -25,7 +24,7 @@
             @forelse($cursos as $curso)
             <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100 flex flex-col">
                 @if($curso->imagen_url)
-                    <img src="{{ asset('storage/' . $curso->imagen_url) }}" class="w-full h-48 object-cover">
+                    <img src="{{ asset('storage/' . $curso->imagen_url) }}" alt="Afiche del curso {{ $curso->nombre }}" loading="lazy" decoding="async" class="w-full h-48 object-cover">
                 @else
                     <div class="w-full h-48 bg-gray-200 flex items-center justify-center text-gray-400"><i class="fas fa-book fa-3x"></i></div>
                 @endif

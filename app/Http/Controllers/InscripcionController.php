@@ -28,7 +28,11 @@ class InscripcionController extends Controller
             );
 
             // 2. Verificar cupo disponible
-            $horario = HorarioCurso::findOrFail($request->id_horario_curso);
+            $horario = HorarioCurso::with('curso')->findOrFail($request->id_horario_curso);
+            if ($horario->curso->estado === 'CERRADO' && ! $request->boolean('forzar_inscripcion_curso_cerrado')) {
+                abort(400, 'El curso está terminado/cerrado. Envíe forzar_inscripcion_curso_cerrado=true para registrar una excepción.');
+            }
+
             $inscritos = Inscripcion::where('id_horario_curso', $horario->id_horario_curso)->count();
 
             if ($inscritos >= $horario->cupo_maximo) {

@@ -14,6 +14,7 @@ return new class extends Migration {
             $table->date('fecha_inicio');
             $table->date('fecha_fin');
             $table->integer('cupo_maximo')->default(15); 
+            $table->date('fecha_limite_inscripcion')->nullable();
             $table->timestamps();
 
             $table->foreign('id_curso')->references('id_curso')->on('cursos')->onDelete('cascade');

@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="max-w-2xl mx-auto">
+<div class="max-w-3xl mx-auto">
     <div class="mb-6">
         <a href="/admin/productos" class="mb-2 inline-flex items-center bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-gray-300 dark:hover:bg-gray-600">
             <i class="fas fa-arrow-left mr-1"></i> Volver a la lista
@@ -81,7 +81,6 @@
             </div>
         </div>
 
-        <!-- Si tienes imagen de producto, puedes agregarla aquí -->
         <div class="mb-6">
             <label class="block mb-2 font-semibold text-gray-700">Fotografía (Opcional):</label>
             <input type="file" name="fotografia_url" accept="image/*" class="w-full border p-2 rounded-lg bg-gray-50">
@@ -90,9 +89,12 @@
             @endif
         </div>
 
-        <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-green-700 dark:hover:bg-green-500 w-full">
-            <i class="fas fa-save mr-2"></i> Actualizar Producto
-        </button>
+        <div class="flex justify-end gap-2">
+            <a href="/admin/productos" class="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-gray-300 dark:hover:bg-gray-600">Cancelar</a>
+            <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-green-700 dark:hover:bg-green-500">
+                <i class="fas fa-save mr-2"></i> Actualizar Producto
+            </button>
+        </div>
     </form>
 </div>
 @endsection

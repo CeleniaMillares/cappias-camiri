@@ -142,6 +142,38 @@ class LoginAndParametroSecurityTest extends TestCase
         $this->assertSame('8', $stock->fresh()->valor);
     }
 
+    public function test_qr_parameters_are_excluded_from_global_values(): void
+    {
+        $admin = $this->createAdministrator();
+        $commission = Parametro::create(['clave' => 'comision_venta', 'valor' => '5']);
+        $qrOficial = Parametro::create(['clave' => 'qr_oficial', 'valor' => 'qr/official.png']);
+        $qrImage = Parametro::create(['clave' => 'qr_image_url', 'valor' => 'qr/official.png']);
+
+        $this->actingAs($admin)
+            ->get('/admin/parametros')
+            ->assertOk()
+            ->assertSee('name="parametros['.$commission->id_parametro.']"', false)
+            ->assertDontSee('name="parametros['.$qrOficial->id_parametro.']"', false)
+            ->assertDontSee('name="parametros['.$qrImage->id_parametro.']"', false);
+
+        $this->actingAs($admin)
+            ->from('/admin/parametros')
+            ->post('/admin/parametros', [
+                'parametros' => [
+                    $commission->id_parametro => '8.5',
+                    $qrOficial->id_parametro => '',
+                    $qrImage->id_parametro => '',
+                ],
+            ])
+            ->assertRedirect('/admin/parametros')
+            ->assertSessionDoesntHaveErrors()
+            ->assertSessionHas('success', 'Parámetros actualizados correctamente.');
+
+        $this->assertSame('8.5', $commission->fresh()->valor);
+        $this->assertSame('qr/official.png', $qrOficial->fresh()->valor);
+        $this->assertSame('qr/official.png', $qrImage->fresh()->valor);
+    }
+
     private function createAdministrator(): Usuario
     {
         $role = Rol::create(['nombre' => 'Administrador']);

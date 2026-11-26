@@ -17,11 +17,19 @@ class ParametroSeeder extends Seeder
             ['clave' => 'cupo_maximo', 'valor' => '15', 'descripcion' => 'Cantidad máxima de alumnos por curso.'],
             ['clave' => 'stock_minimo', 'valor' => '5', 'descripcion' => 'Stock mínimo antes de generar alerta.'],
             ['clave' => 'monto_inscripcion', 'valor' => '100', 'descripcion' => 'Monto fijo de inscripción (matrícula) para nuevos socios.'],
-            ['clave' => 'monto_mensualidad', 'valor' => '50', 'descripcion' => 'Monto fijo de la mensualidad de los socios.'],
+            ['clave' => 'monto_mensualidad', 'valor' => '5', 'descripcion' => 'Monto fijo de la mensualidad de los socios.'],
+            ['clave' => 'qr_oficial', 'valor' => 'qr/official.png', 'descripcion' => 'Ruta del QR oficial de CAPPIAS para pagos.'],
+            ['clave' => 'qr_image_url', 'valor' => 'qr/official.png', 'descripcion' => 'Ruta del QR oficial de CAPPIAS para pagos (compatibilidad).'],
         ];
 
         foreach ($parametros as $parametro) {
             Parametro::updateOrCreate(['clave' => $parametro['clave']], $parametro);
+        }
+
+        $qrPath = storage_path('app/public/qr/official.png');
+        if (!is_file($qrPath)) {
+            \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($qrPath));
+            \Illuminate\Support\Facades\File::put($qrPath, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII='));
         }
     }
 }

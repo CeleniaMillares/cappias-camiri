@@ -7,7 +7,6 @@
     <meta name="description" content="CAPPIAS Camiri: organización que impulsa el desarrollo de la pequeña industria, artesanías y servicios.">
     <title>CAPPIAS Camiri | Artesanía, industria y servicios</title>
     @include('partials.theme-head')
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,7 +14,6 @@
         html { scroll-behavior: smooth; }
         body { font-family: 'DM Sans', sans-serif; }
         h1, h2, h3, .font-display { font-family: 'Manrope', sans-serif; }
-        .hero-overlay { background: linear-gradient(90deg, rgba(7, 37, 25, .88) 0%, rgba(7, 37, 25, .65) 55%, rgba(7, 37, 25, .25) 100%); }
     </style>
 </head>
 <body class="bg-white text-slate-800 antialiased">
@@ -30,6 +28,7 @@
                 </button>
                 <a href="/vitrina/cursos" class="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-green-50 hover:text-green-800 sm:inline-flex">Ver Cursos</a>
                 <a href="/vitrina/productos" class="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-green-50 hover:text-green-800 sm:inline-flex">Ver Productos</a>
+                <a href="/vitrina/ferias" class="hidden rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-green-50 hover:text-green-800 sm:inline-flex">Ver Ferias</a>
                 <a href="/login" class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-green-800 sm:px-4 sm:text-sm">
                     <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
                     <span>Acceso Personal</span>
@@ -39,6 +38,7 @@
         <div class="flex justify-center gap-6 border-t border-slate-100 px-4 py-2 sm:hidden">
             <a href="/vitrina/cursos" class="text-xs font-bold text-slate-700 hover:text-green-800">Ver Cursos</a>
             <a href="/vitrina/productos" class="text-xs font-bold text-slate-700 hover:text-green-800">Ver Productos</a>
+            <a href="/vitrina/ferias" class="text-xs font-bold text-slate-700 hover:text-green-800">Ver Ferias</a>
         </div>
     </header>
 
@@ -49,36 +49,8 @@
     @endif
 
     <main>
-        <section class="relative flex min-h-[680px] items-center overflow-hidden bg-green-950 pt-28 sm:min-h-[740px] sm:pt-20">
-            <img src="{{ asset('img/banner_cappias.jpg') }}" alt="Artesanía y trabajo productivo de CAPPIAS Camiri" class="absolute inset-0 h-full w-full object-cover object-center">
-            <div class="hero-overlay absolute inset-0"></div>
-            <div class="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-green-950/50 to-transparent"></div>
-            <div class="relative mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:px-10">
-                <div class="max-w-3xl">
-                    <span class="mb-6 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[.15em] text-green-50 backdrop-blur sm:text-sm">
-                        <i class="fa-solid fa-location-dot text-green-300" aria-hidden="true"></i>
-                        Camiri · Santa Cruz · Bolivia
-                    </span>
-                    <h1 class="font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-7xl">CAPPIAS <span class="text-green-300">CAMIRI</span></h1>
-                    <p class="mt-6 max-w-2xl text-base leading-7 text-green-50 sm:text-xl sm:leading-8">
-                        Cámara Provincial de la Pequeña Industria, Artesanías y Servicios
-                    </p>
-                    <p class="mt-4 max-w-xl text-sm leading-6 text-white/80 sm:text-base">
-                        Una comunidad que une esfuerzos para fortalecer la producción, el talento y el desarrollo de nuestros asociados.
-                    </p>
-                    <div class="mt-9 flex flex-col gap-3 sm:flex-row">
-                        <a href="/vitrina/cursos" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-blue-500 sm:text-base">
-                            <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i> Ver Cursos
-                        </a>
-                        <a href="/vitrina/productos" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-green-600 px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-green-500 sm:text-base">
-                            <i class="fa-solid fa-basket-shopping" aria-hidden="true"></i> Ver Productos
-                        </a>
-                    </div>
-                </div>
-            </div>
-            <a href="#institucion" class="absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-xs font-semibold text-white/80 transition hover:text-white sm:flex">
-                Conoce nuestra institución <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
-            </a>
+        <section class="pt-28 sm:pt-20">
+            <img src="{{ asset('img/banner_cappias.jpg') }}" alt="Banner CAPPIAS Camiri" class="block h-auto w-full">
         </section>
 
         <section id="institucion" class="scroll-mt-24 bg-white py-16 sm:py-24">
@@ -109,7 +81,9 @@
                 </div>
                 <div class="relative">
                     <div class="absolute -inset-3 rounded-3xl bg-green-100"></div>
-                    <img src="{{ asset('img/banner_cappias.jpg') }}" alt="Comunidad productiva y artesanal de CAPPIAS Camiri" class="relative h-72 w-full rounded-2xl object-cover shadow-xl sm:h-[420px]">
+                    <div class="relative flex h-72 w-full items-center justify-center rounded-2xl bg-white p-8 shadow-xl sm:h-[420px]">
+                        <img src="{{ asset('img/logo_cappias.png') }}" alt="Logo CAPPIAS Camiri" loading="lazy" decoding="async" class="h-full max-h-64 w-auto object-contain">
+                    </div>
                     <div class="absolute -bottom-5 left-5 right-5 rounded-xl bg-white p-4 shadow-lg sm:left-8 sm:right-8 sm:p-5">
                         <p class="flex items-center gap-3 text-sm font-bold text-slate-800 sm:text-base">
                             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-green-100 text-green-800"><i class="fa-solid fa-handshake-angle" aria-hidden="true"></i></span>

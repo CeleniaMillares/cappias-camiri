@@ -13,28 +13,41 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class InscripcionController extends Controller
 {
-    public function index() {
+    public function index(Request $request) {
         /** @var \App\Models\Usuario $user */
         $user = Auth::user();
-        if ($user->hasRole('Directiva')) {
+        $esGestion = $user->hasRole('Directiva');
+        if ($esGestion) {
             return redirect('/admin/alumnos');
         }
 
         $query = Inscripcion::with(['alumno', 'horarioCurso.curso', 'pagos']);
 
-        if ($user->hasRole('Socio/Instructor')) {
+        if ($user->hasRole('Socio/Instructor') && ! $esGestion) {
             $query->whereHas('horarioCurso.curso', fn($q) => $q->where('id_usuario_instructor', $user->id_usuario));
         }
 
-        $inscripciones = $query->orderBy('created_at', 'desc')->get();
-        return view('admin.inscripciones.index', compact('inscripciones'));
+        $orden = $request->input('orden', 'recientes');
+        if ($orden === 'antiguos') {
+            $query->orderBy('created_at', 'asc');
+        } elseif ($orden === 'nombre_asc') {
+            $query->join('alumnos', 'inscripciones.id_alumno', '=', 'alumnos.id_alumno')
+                ->orderBy('alumnos.nombres', 'asc')
+                ->select('inscripciones.*');
+        } else {
+            $query->orderByDesc('created_at');
+        }
+
+        $inscripciones = $query->paginate(15)->withQueryString();
+        return view('admin.inscripciones.index', compact('inscripciones', 'orden'));
     }
 
     public function create($id_horario_curso) {
-        abort_unless(Auth::user()->hasRole('Directiva'), 403);
+        abort_unless(Auth::user()->hasRole('Directiva') || Auth::user()->hasRole('Administrador'), 403);
 
         $horario = HorarioCurso::with('curso')->findOrFail($id_horario_curso);
 
@@ -44,7 +57,7 @@ class InscripcionController extends Controller
     }
 
     public function store(Request $request) {
-        abort_unless(Auth::user()->hasRole('Directiva'), 403);
+        abort_unless(Auth::user()->hasRole('Directiva') || Auth::user()->hasRole('Administrador'), 403);
 
         $request->validate([
             'id_horario_curso' => 'required|exists:horario_cursos,id_horario_curso',
@@ -58,18 +71,39 @@ class InscripcionController extends Controller
 
         try {
             DB::transaction(function () use ($request) {
-                $alumno = Alumno::firstOrCreate(
-                    ['ci' => $request->ci],
-                    ['nombres' => $request->nombres, 'telefono' => $request->telefono, 'edad' => $request->edad]
-                );
-
+                $alumnoExistentePorCi = Alumno::where('ci', $request->ci)->first();
                 $horario = HorarioCurso::with('curso')
                     ->lockForUpdate()
                     ->findOrFail($request->id_horario_curso);
 
+                if (! $request->filled('id_alumno') && $alumnoExistentePorCi) {
+                    $yaInscritoEnGrupo = Inscripcion::where('id_alumno', $alumnoExistentePorCi->id_alumno)
+                        ->where('id_horario_curso', $horario->id_horario_curso)
+                        ->exists();
+
+                    throw ValidationException::withMessages([
+                        'ci' => $yaInscritoEnGrupo
+                            ? 'Este alumno ya está inscrito en este curso/grupo. No se puede registrar nuevamente.'
+                            : 'Este alumno ya existe. Presiona el botón "Buscar" para cargar sus datos y luego registra la inscripción.',
+                    ]);
+                }
+
+                $alumno = $request->filled('id_alumno')
+                    ? Alumno::findOrFail($request->id_alumno)
+                    : Alumno::create([
+                        'ci' => $request->ci,
+                        'nombres' => $request->nombres,
+                        'telefono' => $request->telefono,
+                        'edad' => $request->edad,
+                    ]);
+
                 $yaInscrito = Inscripcion::where('id_alumno', $alumno->id_alumno)
                     ->where('id_horario_curso', $horario->id_horario_curso)->exists();
-                if ($yaInscrito) throw new \Exception('Este alumno ya se encuentra inscrito en este curso.');
+                if ($yaInscrito) {
+                    throw ValidationException::withMessages([
+                        'ci' => 'Este alumno ya está inscrito en este curso/grupo. No se puede registrar nuevamente.',
+                    ]);
+                }
 
                 $inscritos = Inscripcion::where('id_horario_curso', $horario->id_horario_curso)->count();
                 if ($inscritos >= $horario->cupo_maximo) throw new \Exception('El cupo máximo para este horario está lleno.');

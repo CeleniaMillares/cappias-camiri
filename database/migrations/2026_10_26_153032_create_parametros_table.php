@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('parametros', function (Blueprint $table) {
             $table->uuid('id_parametro')->primary();
             $table->string('clave', 50)->unique();
-            $table->text('valor'); // 🔥 TEXT en lugar de VARCHAR(50)
+            $table->text('valor'); 
             $table->string('descripcion', 255)->nullable();
             $table->timestamps();
         });

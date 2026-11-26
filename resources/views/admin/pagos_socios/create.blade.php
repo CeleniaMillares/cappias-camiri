@@ -11,7 +11,7 @@
         <h2 class="text-lg font-bold border-b pb-3 mb-4 text-gray-800"><i class="fas fa-list-alt text-blue-500 mr-2"></i> Ingresos por ventas</h2>
         
         <div class="overflow-x-auto mb-6">
-            <table class="w-full text-left text-sm text-gray-600">
+            <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
                 <thead class="bg-gray-50 text-gray-700">
                     <tr>
                         <th class="p-3 rounded-l-lg">Producto</th>
@@ -19,7 +19,7 @@
                         <th class="p-3 rounded-r-lg text-right">Subtotal</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                     @foreach($ventas as $venta)
                         @foreach($venta->detalles as $detalle)
                             @if($detalle->producto->id_usuario_socio == $socio->id_usuario)
@@ -37,7 +37,7 @@
 
         <h2 class="text-lg font-bold border-b pb-3 mb-4 text-gray-800"><i class="fas fa-graduation-cap text-blue-500 mr-2"></i> Ingresos por cursos</h2>
         <div class="overflow-x-auto mb-6">
-            <table class="w-full text-left text-sm text-gray-600">
+            <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
                 <thead class="bg-gray-50 text-gray-700">
                     <tr>
                         <th class="p-3">Alumno</th>
@@ -46,18 +46,22 @@
                         <th class="p-3 text-right">Comisión CAPPIAS</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                     @forelse($inscripciones as $inscripcion)
                         @php
-                            $montoCurso = (float) $inscripcion->pagos->sum('monto');
-                            $comisionInscripcion = $inscripcion->comision_calculada
-                                ? (float) $inscripcion->comision_cappias
-                                : round((float) $inscripcion->horarioCurso->curso->costo * $comisionCursoPorc / 100, 2);
-                        @endphp
+                                $brutoInscripcion = round((float) $inscripcion->pagos->sum('monto'), 2);
+                                $comisionInscripcion = round($brutoInscripcion * $comisionCursoPorc / 100, 2);
+                                $netoInscripcion = round($brutoInscripcion - $comisionInscripcion, 2);
+                            @endphp
                         <tr>
                             <td class="p-3 font-medium text-gray-800">{{ $inscripcion->alumno->nombres }}</td>
-                            <td class="p-3">{{ $inscripcion->horarioCurso->curso->nombre }}</td>
-                            <td class="p-3 text-right">Bs. {{ number_format($montoCurso, 2) }}</td>
+                            <td class="p-3">
+                                {{ $inscripcion->horarioCurso->curso->nombre }}
+                                @if(($inscripcion->horarioCurso->curso->estado ?? '') !== 'CERRADO')
+                                    <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">No terminado</span>
+                                @endif
+                            </td>
+                            <td class="p-3 text-right">Bs. {{ number_format($brutoInscripcion, 2) }}</td>
                             <td class="p-3 text-right text-red-600">Bs. {{ number_format($comisionInscripcion, 2) }}</td>
                         </tr>
                     @empty
@@ -101,10 +105,10 @@
                 <span class="font-bold text-gray-800">Bs. {{ number_format($montoPagado, 2) }}</span>
             </div>
             <div class="flex justify-between items-center text-xl font-extrabold text-blue-700">
-                <span>Saldo Pendiente a Pagar:</span>
+                <span>Saldo pendiente total a pagar:</span>
                 <span>Bs. {{ number_format($saldoPendiente, 2) }}</span>
             </div>
-            <p class="mt-3 text-xs text-gray-500">Los pagos parciales se distribuyen proporcionalmente entre los saldos pendientes de ventas y cursos. El comprobante registra la comisión aplicada a cada origen.</p>
+            <p class="mt-3 text-xs text-gray-500">Los pagos parciales se distribuyen proporcionalmente entre los saldos pendientes de ventas y cursos. El comprobante registra la comisión aplicada a cada origen. El PDF de liquidación corresponde al monto pagado en esa liquidación registrada, no necesariamente al saldo total acumulado mostrado aquí.</p>
         </div>
     </div>
 
@@ -117,7 +121,19 @@
     <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
         <form method="POST" action="/admin/pagos-socios/crear/{{ $socio->id_usuario }}">
             @csrf
-            
+            <input type="hidden" name="incluir_cursos_no_terminados" value="{{ $incluirCursosNoTerminados ? 1 : 0 }}">
+
+            @if($inscripcionesNoTerminadas->isNotEmpty())
+                <div class="mb-6 bg-amber-50 border border-amber-200 p-4 rounded-lg">
+                    <p class="text-sm text-amber-800 font-semibold mb-2">Hay ingresos de cursos no terminados/cerrados excluidos del saldo por defecto.</p>
+                    @php $toggleUrl = '/admin/pagos-socios/crear/'.$socio->id_usuario.($incluirCursosNoTerminados ? '' : '?incluir_cursos_no_terminados=1'); @endphp
+                    <label class="flex items-start gap-2 text-sm text-amber-900 cursor-pointer">
+                        <input type="checkbox" class="mt-1 w-4 h-4 text-amber-600 rounded" onchange="window.location.href='{{ $toggleUrl }}'" {{ $incluirCursosNoTerminados ? 'checked' : '' }}>
+                        <span>Incluir cursos no terminados por excepción (permite pagar antes de cerrar el curso).</span>
+                    </label>
+                </div>
+            @endif
+
             <div class="mb-6">
                 <label class="block mb-2 font-bold text-gray-700">Monto a Pagar (Bs):</label>
                 <input type="number" step="0.01" name="monto_pagar" value="{{ old('monto_pagar', $saldoPendiente) }}" max="{{ $saldoPendiente }}" min="0.01" class="w-full border-gray-300 p-3 rounded-lg text-lg font-bold focus:ring-blue-500 focus:border-blue-500 border" required>

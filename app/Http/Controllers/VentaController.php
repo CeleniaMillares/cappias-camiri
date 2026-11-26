@@ -14,6 +14,7 @@ class VentaController extends Controller
         // 1. Validamos los datos de entrada
         $request->validate([
             'id_feria' => 'nullable|uuid|exists:ferias,id_feria',
+            'registro_tardio' => 'nullable|boolean',
             'id_usuario_directiva' => 'required|uuid|exists:usuarios,id_usuario',
             'productos' => 'required|array|min:1',
             'productos.*.id_producto' => 'required|uuid|exists:productos,id_producto',
@@ -22,6 +23,17 @@ class VentaController extends Controller
 
         // 2. Usamos una transacción para asegurar que si algo falla, no se guarde nada a medias
         return DB::transaction(function () use ($request) {
+            if ($request->filled('id_feria')) {
+                $feria = \App\Models\Feria::findOrFail($request->id_feria);
+                $hoy = now()->startOfDay();
+                $inicio = $feria->fecha ? \Carbon\Carbon::parse($feria->fecha)->startOfDay() : null;
+                if ($inicio && $inicio->gt($hoy)) {
+                    abort(422, 'La feria seleccionada aún no ha iniciado.');
+                }
+                if ($feria->estado === 'TERMINADO' && ! $request->boolean('registro_tardio')) {
+                    abort(422, 'Para una feria finalizada debe confirmar registro tardío.');
+                }
+            }
             
             // Creamos la cabecera de la venta (estado PENDIENTE inicialmente)
             $venta = Venta::create([

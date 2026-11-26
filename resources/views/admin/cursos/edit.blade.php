@@ -78,7 +78,7 @@
                         </div>
                         <div>
                             <label for="cupo-{{ $index }}" class="mb-1 block text-sm">Cupo máximo:</label>
-                            <input id="cupo-{{ $index }}" type="number" name="horarios[{{ $index }}][cupo_maximo]" value="{{ $horario['cupo_maximo'] ?? $cupoMax }}" min="{{ $cupoMin }}" max="{{ $cupoMax }}" class="w-full rounded border p-2" required>
+                            <input id="cupo-{{ $index }}" type="number" name="horarios[{{ $index }}][cupo_maximo]" value="{{ $horario['cupo_maximo'] ?? $cupoMax }}" min="{{ $cupoMin }}"  class="w-full rounded border p-2" required>
                         </div>
                         <div>
                             <label for="inicio-hora-{{ $index }}" class="mb-1 block text-sm">Hora de inicio:</label>
@@ -96,6 +96,10 @@
                             <label for="fin-fecha-{{ $index }}" class="mb-1 block text-sm">Fecha de fin:</label>
                             <input id="fin-fecha-{{ $index }}" type="date" name="horarios[{{ $index }}][fecha_fin]" value="{{ $horario['fecha_fin'] ?? '' }}" class="w-full rounded border p-2" required>
                         </div>
+                        <div class="md:col-span-2">
+                            <label for="limite-{{ $index }}" class="mb-1 block text-sm">Fecha límite para inscribirse (opcional):</label>
+                            <input id="limite-{{ $index }}" type="date" name="horarios[{{ $index }}][fecha_limite_inscripcion]" value="{{ isset($horario['fecha_limite_inscripcion']) && $horario['fecha_limite_inscripcion'] ? \Carbon\Carbon::parse($horario['fecha_limite_inscripcion'])->format('Y-m-d') : '' }}" class="w-full rounded border p-2">
+                        </div>
                     </div>
                 </fieldset>
             @endforeach
@@ -112,7 +116,7 @@
                     </div>
                     <div>
                         <label for="cupo-__INDEX__" class="mb-1 block text-sm">Cupo máximo:</label>
-                        <input id="cupo-__INDEX__" type="number" name="horarios[__INDEX__][cupo_maximo]" value="{{ $cupoMax }}" min="{{ $cupoMin }}" max="{{ $cupoMax }}" class="w-full rounded border p-2" required>
+                        <input id="cupo-__INDEX__" type="number" name="horarios[__INDEX__][cupo_maximo]" value="{{ $cupoMax }}" min="{{ $cupoMin }}"  class="w-full rounded border p-2" required>
                     </div>
                     <div>
                         <label for="inicio-hora-__INDEX__" class="mb-1 block text-sm">Hora de inicio:</label>
@@ -129,6 +133,10 @@
                     <div>
                         <label for="fin-fecha-__INDEX__" class="mb-1 block text-sm">Fecha de fin:</label>
                         <input id="fin-fecha-__INDEX__" type="date" name="horarios[__INDEX__][fecha_fin]" class="w-full rounded border p-2" required>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="limite-__INDEX__" class="mb-1 block text-sm">Fecha límite para inscribirse (opcional):</label>
+                        <input id="limite-__INDEX__" type="date" name="horarios[__INDEX__][fecha_limite_inscripcion]" class="w-full rounded border p-2">
                     </div>
                 </div>
             </fieldset>

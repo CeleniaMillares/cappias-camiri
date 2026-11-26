@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignUuid('id_socio')
                 ->constrained('socios', 'id_socio')
                 ->cascadeOnDelete();
-            $table->string('estado')->default('CONFIRMADO');
+            $table->string('estado')->default('PENDIENTE');
             $table->timestamps();
 
             $table->primary(['id_feria', 'id_socio']);

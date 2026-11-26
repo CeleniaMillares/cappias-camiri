@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule) {
         $schedule->command('backup:run')->dailyAt('02:00');
         $schedule->command('backup:clean')->dailyAt('02:30');
+        $schedule->command('socios:notificar-mensualidades')->dailyAt('08:00');
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

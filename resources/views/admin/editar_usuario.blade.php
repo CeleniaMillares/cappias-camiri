@@ -36,28 +36,26 @@
             </div>
 
             <div class="mb-5">
-                <label class="block mb-2 font-semibold text-gray-700">Nueva Contraseña (Opcional):</label>
-                <input type="password" name="contrasena" placeholder="Dejar en blanco para mantener la actual" class="w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+            <label class="block mb-2 font-semibold text-gray-700">Nueva Contraseña (Opcional):</label>
+                @if(auth()->id() === $usuario->id_usuario)
+                    <input type="password" disabled placeholder="Usa 'Mi Perfil' para cambiar tu propia contraseña" class="w-full border-gray-300 rounded-lg shadow-sm p-3 border bg-gray-100 text-gray-500 cursor-not-allowed">
+                <p class="mt-2 text-sm text-amber-700">Por seguridad, cambia tu propia contraseña desde <span class="font-semibold">Mi Perfil</span>.</p>
+                @else
+                    <input type="password" name="contrasena" placeholder="Dejar en blanco para mantener la actual" class="w-full border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+                @endif
             </div>
             
-            <div class="mb-5">
-                <label class="block mb-3 font-semibold text-gray-700">Roles Asignados:</label>
-                <div class="grid grid-cols-2 gap-3">
-                    @foreach($roles as $rol)
-                    <label class="flex items-center gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-100 transition">
-                        <!-- Marcamos el checkbox si el usuario ya tiene este rol -->
-                        <input type="checkbox" name="roles[]" value="{{ $rol->id_rol }}" 
-                            {{ $usuario->roles->contains('id_rol', $rol->id_rol) ? 'checked' : '' }} 
-                            class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
-                        <span class="font-medium text-gray-700">{{ $rol->nombre }}</span>
-                    </label>
-                    @endforeach
+            <div class="mb-8">
+                <span class="block mb-3 font-semibold text-gray-700">Roles actuales:</span>
+                <div class="flex flex-wrap gap-2">
+                    @forelse($usuario->roles as $rol)
+                        <span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wide">
+                            {{ $rol->nombre }}
+                        </span>
+                    @empty
+                        <span class="text-sm text-gray-500">Sin roles asignados</span>
+                    @endforelse
                 </div>
-            </div>
-
-            <div class="mb-8 flex items-center gap-3 bg-blue-50 p-4 rounded-lg border border-blue-200">
-                <input type="checkbox" name="activo" id="activo" value="1" {{ $usuario->activo ? 'checked' : '' }} class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500">
-                <label for="activo" class="font-bold text-blue-800 cursor-pointer">Usuario Activo (puede iniciar sesión)</label>
             </div>
 
             <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-green-700 dark:hover:bg-green-500 w-full flex justify-center items-center gap-2">

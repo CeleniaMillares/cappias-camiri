@@ -42,9 +42,22 @@ class Usuario extends Authenticatable
         return $this->correo;
     }
 
-    public function hasRole(string $roleName)
+    public function hasRole(string $roleName): bool
     {
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->contains('nombre', $roleName);
+        }
+
         return $this->roles()->where('nombre', $roleName)->exists();
+    }
+
+    public function hasAnyRole(array $roleNames): bool
+    {
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->whereIn('nombre', $roleNames)->isNotEmpty();
+        }
+
+        return $this->roles()->whereIn('nombre', $roleNames)->exists();
     }
 
     // Relaciones

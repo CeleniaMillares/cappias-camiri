@@ -121,6 +121,38 @@ class AuditoriaWorkflowTest extends TestCase
             ->assertSee('Usuario Histórico');
     }
 
+    public function test_auditoria_pdf_filtra_por_gestion_y_rango(): void
+    {
+        $adminRole = Rol::create(['nombre' => 'Administrador']);
+        $admin = $this->createUser('admin.audit@example.test', 'Admin Auditoria');
+        $admin->roles()->attach($adminRole->id_rol);
+
+        $a2026 = Auditoria::create(['id_usuario' => $admin->id_usuario, 'nombre_usuario' => 'Admin', 'accion' => 'CREAR', 'entidad' => 'Producto']);
+        $a2026->forceFill(['created_at' => '2026-05-10 10:00:00'])->save();
+        $a2025 = Auditoria::create(['id_usuario' => $admin->id_usuario, 'nombre_usuario' => 'Admin', 'accion' => 'EDITAR', 'entidad' => 'Venta']);
+        $a2025->forceFill(['created_at' => '2025-05-10 10:00:00'])->save();
+
+        $gestion = $this->actingAs($admin)->get('/admin/auditoria/pdf?gestion=2026');
+        $gestion->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $htmlGestion = view('pdf.auditoria', [
+            'registros' => Auditoria::whereYear('created_at', 2026)->get(),
+            'periodo' => 'Gestión 2026',
+            'fechaEmision' => now(),
+        ])->render();
+        $this->assertStringContainsString('Producto', $htmlGestion);
+        $this->assertStringNotContainsString('Venta', $htmlGestion);
+
+        $rango = $this->actingAs($admin)->get('/admin/auditoria/pdf?fecha_inicio=2025-01-01&fecha_fin=2025-12-31');
+        $rango->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $htmlRango = view('pdf.auditoria', [
+            'registros' => Auditoria::whereBetween('created_at', ['2025-01-01 00:00:00', '2025-12-31 23:59:59'])->get(),
+            'periodo' => '01/01/2025 - 31/12/2025',
+            'fechaEmision' => now(),
+        ])->render();
+        $this->assertStringContainsString('Venta', $htmlRango);
+        $this->assertStringNotContainsString('Producto', $htmlRango);
+    }
+
     private function createUser(string $email, string $name): Usuario
     {
         return Usuario::create([

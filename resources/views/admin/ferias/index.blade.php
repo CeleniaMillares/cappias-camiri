@@ -1,34 +1,49 @@
 @extends('layouts.app')
 
 @section('content')
+@php($isSocio = Auth::user()?->hasRole('Socio/Instructor'))
+@php($esMiEspacio = request('mis') == 1)
+@php($canGestionFeria = !$esMiEspacio && (Auth::user()?->hasRole('Directiva') || Auth::user()?->hasRole('Administrador')))
+@php($f = $filtro ?? request('filtro','todas'))
 <div class="flex justify-between items-center mb-6">
     <div>
-        <h1 class="text-2xl font-bold text-gray-800">Gestión de Ferias</h1>
-        <p class="text-gray-500 text-sm mt-1">Administra los eventos donde se realizan ventas o inscripciones.</p>
+        <h1 class="text-2xl font-bold text-gray-800">{{ $isSocio ? 'Ferias disponibles' : 'Gestión de Ferias' }}</h1>
+        <p class="text-gray-500 text-sm mt-1">{{ $isSocio ? 'Solicita tu participación en las ferias activas.' : 'Administra los eventos donde se realizan ventas o inscripciones.' }}</p>
     </div>
-    <!-- Enlace a crear feria -->
-    <a href="/admin/ferias/crear" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition shadow-sm flex items-center gap-2">
+    @if($canGestionFeria)
+    <a href="/admin/ferias/crear" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-colors bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400 dark:text-gray-900">
         <i class="fas fa-plus"></i> Nueva Feria
     </a>
+    @endif
 </div>
 
 <!-- BARRA DE FILTROS -->
 <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
+    <div class="flex gap-2 mb-4">
+        <a href="/admin/ferias?filtro=todas&buscar={{ request('buscar') }}" class="px-3 py-1.5 rounded-lg text-sm font-semibold {{ $f==='todas' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700' }}">Todas</a>
+        <a href="/admin/ferias?filtro=activas&buscar={{ request('buscar') }}" class="px-3 py-1.5 rounded-lg text-sm font-semibold {{ $f==='activas' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700' }}">Activas</a>
+        <a href="/admin/ferias?filtro=terminadas&buscar={{ request('buscar') }}" class="px-3 py-1.5 rounded-lg text-sm font-semibold {{ $f==='terminadas' ? 'bg-gray-600 text-white' : 'bg-gray-100 text-gray-700' }}">Terminadas</a>
+    </div>
     <form method="GET" action="/admin/ferias" class="flex flex-wrap gap-4 items-end">
+        <input type="hidden" name="filtro" value="{{ $f }}">
         <div class="flex-1 min-w-[200px]">
             <label class="block text-sm font-semibold text-gray-700 mb-1">Buscar por nombre o lugar:</label>
-            <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Ej: Plaza Principal..." class="w-full border-gray-300 rounded-lg shadow-sm p-2 border focus:ring-blue-500 focus:border-blue-500">
+            <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Ej: Plaza Principal..." class="w-full border-gray-300 rounded-lg shadow-sm p-2 border">
         </div>
         <div class="flex-1 min-w-[150px]">
             <label class="block text-sm font-semibold text-gray-700 mb-1">Fecha del evento:</label>
-            <input type="date" name="fecha" value="{{ request('fecha') }}" class="w-full border-gray-300 rounded-lg shadow-sm p-2 border focus:ring-blue-500 focus:border-blue-500">
+            <input type="date" name="fecha" value="{{ request('fecha') }}" class="w-full border-gray-300 rounded-lg shadow-sm p-2 border">
         </div>
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-blue-700 dark:hover:bg-blue-500 h-[42px]">
-            <i class="fas fa-search mr-2"></i> Filtrar
-        </button>
-        <a href="/admin/ferias" class="inline-flex items-center justify-center bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors duration-200 hover:bg-gray-300 dark:hover:bg-gray-600 h-[42px]">
-            <i class="fas fa-times mr-2" aria-hidden="true"></i> Limpiar
-        </a>
+        <div class="min-w-[180px]">
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Ordenar por:</label>
+            <select name="orden" class="w-full border-gray-300 rounded-lg shadow-sm p-2 border">
+                <option value="recientes" {{ ($orden ?? request('orden','recientes')) == 'recientes' ? 'selected' : '' }}>Más recientes primero</option>
+                <option value="antiguos" {{ ($orden ?? request('orden')) == 'antiguos' ? 'selected' : '' }}>Más antiguos primero</option>
+                <option value="nombre_asc" {{ ($orden ?? request('orden')) == 'nombre_asc' ? 'selected' : '' }}>Nombre A-Z</option>
+            </select>
+        </div>
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold shadow-sm h-[42px]"><i class="fas fa-search mr-2"></i> Filtrar</button>
+        <a href="/admin/ferias" class="inline-flex items-center justify-center bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold h-[42px]"><i class="fas fa-times mr-2"></i> Limpiar</a>
     </form>
 </div>
 
@@ -38,48 +53,80 @@
     </div>
 @endif
 
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-    <table class="w-full text-left text-sm text-gray-600">
-        <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+        <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
             <tr>
                 <th class="p-4">Publicidad</th>
                 <th class="p-4">Nombre de la Feria</th>
-                <th class="p-4">Fecha del Evento</th>
+                <th class="p-4">Fecha</th>
                 <th class="p-4">Lugar</th>
+                <th class="p-4">Estado</th>
                 <th class="p-4">Acciones</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100">
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
             @forelse($ferias as $feria)
-            <tr class="hover:bg-gray-50 transition">
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                 <td class="p-4">
                     @if($feria->imagen_url)
-                        <img src="{{ asset('storage/' . $feria->imagen_url) }}" class="w-16 h-16 object-cover rounded shadow-sm border border-gray-200" alt="Publicidad">
+                        <a href="{{ asset('storage/' . $feria->imagen_url) }}" target="_blank" class="inline-block cursor-zoom-in" title="Ver imagen completa">
+                            <img src="{{ asset('storage/' . $feria->imagen_url) }}" class="w-16 h-16 object-cover rounded shadow-sm border border-gray-200 dark:border-gray-600 cursor-zoom-in hover:opacity-90 transition" alt="Afiche de {{ $feria->nombre }}">
+                        </a>
                     @else
-                        <span class="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">Sin imagen</span>
+                        <span class="text-xs text-gray-400 bg-gray-100 dark:bg-gray-700 dark:text-gray-300 px-2 py-1 rounded">Sin imagen</span>
                     @endif
                 </td>
-                <td class="p-4 font-bold text-gray-800">{{ $feria->nombre }}</td>
+                <td class="p-4 font-semibold text-gray-800 dark:text-gray-100">{{ $feria->nombre }}</td>
+                <td class="p-4 text-gray-600 dark:text-gray-300">
+                    {{ $feria->fecha ? \Carbon\Carbon::parse($feria->fecha)->format('d/m/Y') : 'Sin fecha' }}
+                    @if($feria->fecha_fin)
+                        <span class="text-gray-400"> - {{ \Carbon\Carbon::parse($feria->fecha_fin)->format('d/m/Y') }}</span>
+                    @endif
+                </td>
+                <td class="p-4 text-gray-600 dark:text-gray-300">{{ $feria->lugar ?? '-' }}</td>
                 <td class="p-4">
-                    <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold">
-                        <i class="far fa-calendar-alt mr-1"></i> {{ \Carbon\Carbon::parse($feria->fecha)->format('d/m/Y') }}
+                    <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $feria->estado === 'ACTIVA' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700' }}">
+                        {{ $feria->estado }}
                     </span>
                 </td>
-                <td class="p-4"><i class="fas fa-map-marker-alt text-gray-400 mr-2"></i>{{ $feria->lugar }}</td>
-                <td class="p-4 flex gap-3 items-center">
-                    <!-- Enlace a editar feria -->
-                    <a href="/admin/ferias/{{ $feria->id_feria }}/editar" class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-blue-700 dark:hover:bg-blue-500"><i class="fas fa-edit" aria-hidden="true"></i> Editar</a>
-                    
-                    <form method="POST" action="/admin/ferias/{{ $feria->id_feria }}" onsubmit="return confirm('¿Estás seguro de eliminar esta feria?');">
-                        @csrf 
-                        @method('DELETE')
-                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-red-700"><i class="fas fa-trash" aria-hidden="true"></i> Eliminar</button>
-                    </form>
+                <td class="p-4">
+                    <div class="flex flex-wrap gap-2 items-center">
+                        @if($esMiEspacio)
+                            @php($participacion = $feria->socios->first())
+                            @php($plazoVencido = $feria->fecha_limite_confirmacion && now()->startOfDay()->gt(\Carbon\Carbon::parse($feria->fecha_limite_confirmacion)->startOfDay()))
+                            @if($participacion)
+                                <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold {{ $participacion->pivot->estado === 'CONFIRMADO' ? 'bg-green-100 text-green-700' : ($participacion->pivot->estado === 'RECHAZADO' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700') }}">{{ $participacion->pivot->estado }}</span>
+                            @elseif($feria->estado !== 'ACTIVA' || $plazoVencido)
+                                <span class="text-xs text-gray-500">Plazo vencido</span>
+                            @else
+                                <form method="POST" action="/perfil/socio/feria/{{ $feria->id_feria }}">
+                                    @csrf
+                                    <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400 dark:text-gray-900"><i class="fas fa-hand-paper"></i> Solicitar participación</button>
+                                </form>
+                            @endif
+                        @else
+                            <a href="/admin/ferias/{{ $feria->id_feria }}/resumen" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-slate-700 hover:bg-slate-800 text-white dark:bg-slate-600 dark:hover:bg-slate-500 dark:text-white"><i class="fas fa-chart-pie"></i> Resumen</a>
+                            @if($canGestionFeria)
+                                @if($feria->estado !== 'TERMINADO')
+                                <a href="/admin/ferias/{{ $feria->id_feria }}/participantes" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-slate-700 hover:bg-slate-800 text-white dark:bg-slate-600 dark:hover:bg-slate-500 dark:text-white"><i class="fas fa-users"></i> Socios</a>
+                                @endif
+                                <a href="/admin/ferias/{{ $feria->id_feria }}/editar" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-500 dark:hover:bg-blue-400 dark:text-white"><i class="fas fa-edit"></i> Editar</a>
+                                @if($feria->estado !== 'TERMINADO' && ($feria->ventas_count ?? 0) === 0)
+                                <form method="POST" action="/admin/ferias/{{ $feria->id_feria }}" onsubmit="return confirm('¿Estás seguro de eliminar esta feria?');" class="inline">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-red-600 hover:bg-red-700 text-white dark:bg-red-500 dark:hover:bg-red-400 dark:text-white"><i class="fas fa-trash"></i> Eliminar</button>
+                                </form>
+                                @endif
+                            @endif
+                        @endif
+                    </div>
                 </td>
             </tr>
             @empty
             <tr>
-                <td colspan="5" class="p-8 text-center text-gray-500">
+                <td colspan="6" class="p-8 text-center text-gray-500">
                     <i class="fas fa-store text-4xl text-gray-300 mb-3 block"></i>
                     No se encontraron ferias con esos filtros.
                 </td>
@@ -87,5 +134,8 @@
             @endforelse
         </tbody>
     </table>
+</div>
+<div class="mt-4">
+    {{ $ferias->links() }}
 </div>
 @endsection

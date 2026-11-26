@@ -126,30 +126,32 @@ class ReporteController extends Controller
             ]);
         }
 
-        $ventas = Venta::with(['directiva', 'feria', 'detalles.producto'])
+        $ventasQuery = Venta::with(['directiva:id_usuario,nombre', 'feria:id_feria,nombre'])
             ->whereBetween('created_at', [$fechaInicio.' 00:00:00', $fechaFin.' 23:59:59'])
-            ->whereIn('estado', ['PAGADA', 'LIQUIDADA'])
-            ->get();
+            ->whereIn('estado', ['PAGADA', 'LIQUIDADA']);
 
-        $inscripciones = Inscripcion::with(['alumno', 'horarioCurso.curso'])
-            ->whereBetween('created_at', [$fechaInicio.' 00:00:00', $fechaFin.' 23:59:59'])
-            ->where('estado', 'CONFIRMADA')
-            ->get();
+        $inscripcionesQuery = Inscripcion::with(['alumno:id_alumno,nombres', 'horarioCurso.curso:id_curso,nombre,costo'])
+            ->whereBetween('inscripciones.created_at', [$fechaInicio.' 00:00:00', $fechaFin.' 23:59:59'])
+            ->where('inscripciones.estado', 'CONFIRMADA');
 
-        $cuotas = CuotaSocio::with('socio.usuario')
+        $cuotasQuery = CuotaSocio::with('socio.usuario:id_usuario,nombre')
             ->whereBetween('fecha_pago', [$fechaInicio, $fechaFin])
-            ->where('estado', 'CONFIRMADO')
-            ->get();
+            ->where('estado', 'CONFIRMADO');
 
-        $totalVentas = (float) $ventas->sum('total');
-        $comisionVentas = (float) $ventas->sum('comision_cappias');
-        $totalCursos = (float) $inscripciones->sum(
-            fn ($inscripcion) => $inscripcion->horarioCurso->curso->costo ?? 0
-        );
-        $comisionCursos = (float) $inscripciones->sum('comision_cappias');
-        $totalMatriculas = (float) $cuotas->where('tipo', 'MATRICULA')->sum('monto');
-        $totalMensualidades = (float) $cuotas->where('tipo', 'MENSUALIDAD')->sum('monto');
+        $totalVentas = (float) (clone $ventasQuery)->sum('total');
+        $comisionVentas = (float) (clone $ventasQuery)->sum('comision_cappias');
+        $totalCursos = (float) (clone $inscripcionesQuery)
+            ->join('horario_cursos', 'horario_cursos.id_horario_curso', '=', 'inscripciones.id_horario_curso')
+            ->join('cursos', 'cursos.id_curso', '=', 'horario_cursos.id_curso')
+            ->sum('cursos.costo');
+        $comisionCursos = (float) (clone $inscripcionesQuery)->sum('inscripciones.comision_cappias');
+        $totalMatriculas = (float) (clone $cuotasQuery)->where('tipo', 'MATRICULA')->sum('monto');
+        $totalMensualidades = (float) (clone $cuotasQuery)->where('tipo', 'MENSUALIDAD')->sum('monto');
         $totalMembresias = $totalMatriculas + $totalMensualidades;
+
+        $ventas = $ventasQuery->orderByDesc('created_at')->get();
+        $inscripciones = $inscripcionesQuery->orderByDesc('inscripciones.created_at')->get();
+        $cuotas = $cuotasQuery->orderByDesc('fecha_pago')->get();
 
         return [
             'fechaInicio' => $fechaInicio,

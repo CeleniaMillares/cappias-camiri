@@ -23,7 +23,7 @@ return new class extends Migration
             $table->foreign('id_inscripcion')->references('id_inscripcion')->on('inscripciones');
         });
 
-        // 🔥 CHECK: un pago debe estar vinculado a UNA venta O a UNA inscripción (no a ambas ni a ninguna)
+        // CHECK: un pago debe estar vinculado a UNA venta O a UNA inscripción (no a ambas ni a ninguna)
         if (DB::getDriverName() === 'pgsql') {
             DB::statement("
                 ALTER TABLE pagos

@@ -72,7 +72,7 @@ class ReporteDashboardWorkflowTest extends TestCase
             ->assertSee('No hay datos en el periodo seleccionado');
     }
 
-    public function test_dashboard_charts_use_paid_sales_and_persisted_commissions(): void
+    public function test_dashboard_cards_use_paid_sales_and_persisted_commissions(): void
     {
         [$directiva, , , $venta] = $this->createFixtures();
         $venta->update(['created_at' => now()]);
@@ -87,12 +87,13 @@ class ReporteDashboardWorkflowTest extends TestCase
         $this->actingAs($directiva)
             ->get('/admin/dashboard')
             ->assertOk()
-            ->assertSee('graficoComisiones')
-            ->assertSee('Ventas de los Últimos 7 Días')
-            ->assertSee('Comisión de ventas')
-            ->assertSee('12')
-            ->assertSee('8')
-            ->assertSee('150')
+            ->assertSee('Ventas del Mes')
+            ->assertSee('Ingresos CAPPIAS')
+            ->assertSee('Inscripciones Activas')
+            ->assertDontSee('Ventas de los Últimos 7 Días')
+            ->assertSee('100.00')
+            ->assertSee('170.00')
+            ->assertDontSee('graficoComisiones')
             ->assertDontSee('999');
     }
 
@@ -142,7 +143,7 @@ class ReporteDashboardWorkflowTest extends TestCase
             'id_usuario_instructor' => $socioUser->id_usuario,
             'nombre' => 'Curso Reportes',
             'costo' => 40,
-            'activo' => true,
+            'estado' => 'ABIERTO',
         ]);
         $horario = HorarioCurso::create([
             'id_curso' => $curso->id_curso,

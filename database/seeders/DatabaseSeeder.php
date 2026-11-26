@@ -10,10 +10,16 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RolSeeder::class,
-            UsuarioSeeder::class,
             ParametroSeeder::class,
             CategoriaSeeder::class,
+            UsuarioSeeder::class,
+            SocioSeeder::class,
+            ProductoSeeder::class,
             FeriaSeeder::class,
+            CursoSeeder::class,
+            AlumnoSeeder::class,
+            InscripcionSeeder::class,
+            VentaSeeder::class,
         ]);
     }
 }

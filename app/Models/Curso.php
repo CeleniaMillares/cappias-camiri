@@ -10,7 +10,7 @@ class Curso extends Model {
     protected $primaryKey = 'id_curso';
     public $incrementing = false;
     protected $keyType = 'string';
-    protected $fillable = ['id_usuario_instructor', 'nombre', 'descripcion', 'costo', 'imagen_url', 'activo'];
+    protected $fillable = ['id_usuario_instructor', 'nombre', 'descripcion', 'costo', 'imagen_url', 'estado'];
 
     protected function titleCaseAttributes(): array
     {

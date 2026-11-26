@@ -6,9 +6,9 @@
     <h1 class="text-2xl font-bold text-gray-800">Historial de Pagos: {{ $socio->usuario->nombre }}</h1>
 </div>
 
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-    <table class="w-full text-left text-sm text-gray-600">
-        <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+        <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
             <tr>
                 <th class="p-4">Fecha</th>
                 <th class="p-4">Tipo</th>
@@ -16,26 +16,34 @@
                 <th class="p-4">Método</th>
                 <th class="p-4">Estado</th>
                 <th class="p-4 text-right">Monto</th>
+                <th class="p-4">Recibo</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100">
-            @forelse($cuotas as $cuota)
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+            @forelse($lotes as $lote)
             <tr>
-                <td class="p-4">{{ \Carbon\Carbon::parse($cuota->fecha_pago)->format('d/m/Y') }}</td>
-                <td class="p-4 font-bold">{{ $cuota->tipo }}</td>
-                <td class="p-4">{{ $cuota->periodo ?? '-' }}</td>
-                <td class="p-4">{{ $cuota->metodo }}</td>
+                <td class="p-4">{{ \Carbon\Carbon::parse($lote->fecha_pago)->format('d/m/Y') }}</td>
+                <td class="p-4 font-bold">{{ $lote->tipo }}@if($lote->cantidad > 1) <span class="text-xs font-normal text-gray-500">({{ $lote->cantidad }})</span>@endif</td>
+                <td class="p-4">{{ $lote->periodo_resumen }}</td>
+                <td class="p-4">{{ $lote->metodo }}</td>
                 <td class="p-4">
-                    @if($cuota->estado == 'CONFIRMADO')
+                    @if($lote->estado == 'CONFIRMADO')
                         <span class="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-bold">Pagado</span>
-                    @else
+                    @elseif($lote->estado == 'PENDIENTE')
                         <span class="bg-yellow-100 text-yellow-700 px-2 py-1 rounded text-xs font-bold">Pendiente</span>
+                    @else
+                        <span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">{{ $lote->estado }}</span>
                     @endif
                 </td>
-                <td class="p-4 text-right font-bold text-green-600">Bs. {{ number_format($cuota->monto, 2) }}</td>
+                <td class="p-4 text-right font-bold text-green-600">Bs. {{ number_format($lote->monto_total, 2) }}</td>
+                <td class="p-4">
+                    <a href="/admin/socios/lotes/{{ $lote->id_lote_pago }}/recibo" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
+                        <i class="fas fa-file-pdf"></i> {{ $lote->cantidad > 1 ? 'Recibo Consolidado' : 'Recibo PDF' }}
+                    </a>
+                </td>
             </tr>
             @empty
-            <tr><td colspan="6" class="p-8 text-center text-gray-500">No hay pagos registrados.</td></tr>
+            <tr><td colspan="7" class="p-8 text-center text-gray-500">No hay pagos registrados.</td></tr>
             @endforelse
         </tbody>
     </table>

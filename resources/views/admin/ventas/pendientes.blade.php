@@ -26,12 +26,12 @@
             $pagosPorVerificar = $venta->pagos->where('estado', 'PENDIENTE');
         @endphp
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden border-t-4 border-t-yellow-500">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden border-t-4 border-t-yellow-500">
             <div class="p-5">
                 <div class="flex justify-between items-start mb-4">
                     <div>
                         <p class="font-bold text-lg text-gray-800">Venta # {{ substr($venta->id_venta, 0, 8) }}</p>
-                        <p class="text-gray-500 text-sm">{{ $venta->created_at->format('d/m/Y H:i') }}</p>
+                        <p class="text-gray-500 text-sm">{{ $venta->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</p>
                     </div>
                     <div class="text-right">
                         <p class="text-xs text-gray-500 uppercase font-bold">Total</p>

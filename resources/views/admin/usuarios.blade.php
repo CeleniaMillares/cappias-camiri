@@ -9,10 +9,10 @@
     
     <!-- Botones de Acción -->
     <div class="flex gap-3 w-full md:w-auto">
-        <a href="/admin/usuarios/promover" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition shadow-sm flex items-center justify-center gap-2 font-semibold text-sm flex-1 md:flex-none">
-            <i class="fas fa-arrow-up"></i> Promover Socio
+        <a href="/admin/usuarios/promover" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-slate-700 hover:bg-slate-800 text-white dark:bg-slate-600 dark:hover:bg-slate-500 dark:text-white">
+            <i class="fas fa-arrow-up"></i> Designar Cargo Socio
         </a>
-        <a href="/admin/usuarios/crear" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition shadow-sm flex items-center justify-center gap-2 font-semibold text-sm flex-1 md:flex-none">
+        <a href="/admin/usuarios/crear" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-colors bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400 dark:text-gray-900">
             <i class="fas fa-plus"></i> Nuevo Usuario
         </a>
     </div>
@@ -30,11 +30,26 @@
     </div>
 @endif
 
+<form method="GET" action="/admin/usuarios" class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row gap-3 md:items-end">
+    <div class="flex-1">
+        <label for="buscar" class="block text-xs font-semibold text-gray-700 mb-1">Buscar por nombre o correo:</label>
+        <input type="text" id="buscar" name="buscar" value="{{ request('buscar') }}" placeholder="Escribe un nombre o correo" class="w-full border-gray-300 rounded-lg shadow-sm p-2 border text-sm">
+    </div>
+    <button type="submit" class="bg-cappias-green text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition hover:bg-cappias-green-dark">
+        <i class="fas fa-search mr-2"></i> Buscar
+    </button>
+    @if(request('buscar'))
+        <a href="/admin/usuarios" class="inline-flex items-center justify-center bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold shadow-sm transition hover:bg-gray-300">
+            <i class="fas fa-times mr-2"></i> Limpiar
+        </a>
+    @endif
+</form>
+
 <!-- Tabla de Usuarios -->
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
     <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm text-gray-600">
-            <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+        <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+            <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
                 <tr>
                     <th class="p-4">Usuario</th>
                     <th class="p-4">Correo Electrónico</th>
@@ -43,9 +58,9 @@
                     <th class="p-4 text-center">Acciones</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($usuarios as $user)
-                <tr class="hover:bg-gray-50 transition">
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                     <!-- Nombre con Avatar -->
                     <td class="p-4">
                         <div class="flex items-center gap-3">
@@ -79,21 +94,24 @@
                     
                     <!-- Acciones -->
                     <td class="p-4">
-                        <div class="flex justify-center gap-3">
-                            <!-- Botón Editar -->
-                            <a href="/admin/usuarios/{{ $user->id_usuario }}/editar" class="inline-flex items-center justify-center rounded-lg bg-blue-600 p-2 text-white shadow-sm transition-colors duration-200 hover:bg-blue-700 dark:hover:bg-blue-500" title="Editar" aria-label="Editar usuario">
-                                <i class="fas fa-edit"></i>
-                            </a>
-                            
-                            <!-- Botón Desactivar (Solo si no es el mismo usuario logueado) -->
-                            @if(Auth::user()->id_usuario !== $user->id_usuario && $user->activo)
-                            <form method="POST" action="/admin/usuarios/{{ $user->id_usuario }}" onsubmit="return confirm('¿Seguro que deseas desactivar a este usuario?');" class="inline">
-                                @csrf 
-                                @method('DELETE')
-                                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-red-600 p-2 text-white shadow-sm transition-colors duration-200 hover:bg-red-700" title="Desactivar" aria-label="Desactivar usuario">
-                                    <i class="fas fa-ban"></i>
-                                </button>
-                            </form>
+                        <div class="flex flex-wrap gap-2 justify-center">
+                            @if(Auth::user()->id_usuario === $user->id_usuario)
+                                <a href="/admin/mi-perfil" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-slate-700 hover:bg-slate-800 text-white dark:bg-slate-600 dark:hover:bg-slate-500 dark:text-white">
+                                    <i class="fas fa-user-circle"></i> Mi Perfil
+                                </a>
+                            @else
+                                <a href="/admin/usuarios/{{ $user->id_usuario }}/editar" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-500 dark:hover:bg-blue-400 dark:text-white">
+                                    <i class="fas fa-edit"></i> Editar
+                                </a>
+                                @if($user->activo)
+                                <form method="POST" action="/admin/usuarios/{{ $user->id_usuario }}" onsubmit="return confirm('¿Seguro que deseas desactivar a este usuario?');" class="inline">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-red-600 hover:bg-red-700 text-white dark:bg-red-500 dark:hover:bg-red-400 dark:text-white">
+                                        <i class="fas fa-ban"></i> Desactivar
+                                    </button>
+                                </form>
+                                @endif
                             @endif
                         </div>
                     </td>
@@ -108,6 +126,9 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+    <div class="px-4 py-3 border-t border-gray-100 dark:border-gray-700">
+        {{ $usuarios->links() }}
     </div>
 </div>
 @endsection

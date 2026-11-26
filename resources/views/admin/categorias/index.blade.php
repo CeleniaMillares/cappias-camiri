@@ -7,7 +7,7 @@
         <p class="text-gray-500 text-sm mt-1">Administra las categorías de los productos artesanales.</p>
     </div>
     
-    <a href="/admin/categorias/crear" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition shadow-sm flex items-center gap-2">
+    <a href="/admin/categorias/crear" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-colors bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400 dark:text-gray-900">
         <i class="fas fa-plus"></i> Nueva Categoría
     </a>
 </div>
@@ -24,9 +24,9 @@
     </div>
 @endif
 
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-    <table class="w-full text-left text-sm text-gray-600">
-        <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+        <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
             <tr>
                 <th class="p-4">Nombre</th>
                 <th class="p-4">Descripción</th>
@@ -34,9 +34,9 @@
                 <th class="p-4">Acciones</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100">
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
             @forelse($categorias as $cat)
-            <tr class="hover:bg-gray-50 transition">
+            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                 <td class="p-4 font-bold text-gray-800">{{ $cat->nombre }}</td>
                 <td class="p-4">{{ $cat->descripcion ?? 'Sin descripción' }}</td>
                 <td class="p-4">
@@ -46,34 +46,32 @@
                         <span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold border border-red-200">Inactiva</span>
                     @endif
                 </td>
-                <td class="p-4 flex gap-3 items-center">
-                    <!-- Botón Editar -->
-                    <a href="/admin/categorias/{{ $cat->id_categoria }}/editar" class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-blue-700 dark:hover:bg-blue-500">
-                        <i class="fas fa-edit"></i> Editar
-                    </a>
-                    
-                    @if($cat->activo)
-                        <!-- Botón Desactivar (Si está activa) -->
-                        <form method="POST" action="/admin/categorias/{{ $cat->id_categoria }}" onsubmit="return confirm('¿Desactivar esta categoría y todos sus productos activos?');">
-                            @csrf 
-                            @method('DELETE')
-                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-red-700">
-                                <i class="fas fa-ban"></i> Desactivar
-                            </button>
-                        </form>
-                    @else
-                        <!-- Botón Activar (Si está inactiva) -->
-                        <form method="POST" action="/admin/categorias/{{ $cat->id_categoria }}" onsubmit="return confirm('¿Activar esta categoría nuevamente?');">
-                            @csrf 
-                            @method('PUT')
-                            <input type="hidden" name="nombre" value="{{ $cat->nombre }}">
-                            <input type="hidden" name="descripcion" value="{{ $cat->descripcion }}">
-                            <input type="hidden" name="activo" value="1">
-                            <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-green-700 dark:hover:bg-green-500">
-                                <i class="fas fa-check-circle"></i> Activar
-                            </button>
-                        </form>
-                    @endif
+                <td class="p-4">
+                    <div class="flex flex-wrap gap-2">
+                        <a href="/admin/categorias/{{ $cat->id_categoria }}/editar" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-500 dark:hover:bg-blue-400 dark:text-white">
+                            <i class="fas fa-edit"></i> Editar
+                        </a>
+                        @if($cat->activo)
+                            <form method="POST" action="/admin/categorias/{{ $cat->id_categoria }}" onsubmit="return confirm('¿Desactivar esta categoría y todos sus productos activos?');" class="inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-red-600 hover:bg-red-700 text-white dark:bg-red-500 dark:hover:bg-red-400 dark:text-white">
+                                    <i class="fas fa-ban"></i> Desactivar
+                                </button>
+                            </form>
+                        @else
+                            <form method="POST" action="/admin/categorias/{{ $cat->id_categoria }}" onsubmit="return confirm('¿Activar esta categoría nuevamente?');" class="inline">
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="nombre" value="{{ $cat->nombre }}">
+                                <input type="hidden" name="descripcion" value="{{ $cat->descripcion }}">
+                                <input type="hidden" name="activo" value="1">
+                                <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-400 dark:text-gray-900">
+                                    <i class="fas fa-check-circle"></i> Activar
+                                </button>
+                            </form>
+                        @endif
+                    </div>
                 </td>
             </tr>
             @empty

@@ -121,7 +121,7 @@ class PagoSocioWorkflowTest extends TestCase
             'id_usuario_instructor' => $socio->id_usuario,
             'nombre' => 'Curso del instructor',
             'costo' => 100,
-            'activo' => true,
+            'estado' => 'CERRADO',
         ]);
         $horario = HorarioCurso::create([
             'id_curso' => $curso->id_curso,
@@ -161,7 +161,7 @@ class PagoSocioWorkflowTest extends TestCase
             ->get("/admin/pagos-socios/crear/{$socio->id_usuario}")
             ->assertOk()
             ->assertSee('Curso Del Instructor')
-            ->assertSee('Saldo Pendiente a Pagar:')
+            ->assertSee('Saldo pendiente total a pagar:')
             ->assertSee('Bs. 80.00');
 
         $this->actingAs($directiva)
@@ -274,5 +274,42 @@ class PagoSocioWorkflowTest extends TestCase
             'stock_minimo' => 1,
             'activo' => true,
         ]);
+    }
+    public function test_course_income_requires_closed_course_unless_exception_is_checked(): void
+    {
+        [$directiva, $socio] = $this->createFixtures();
+        $curso = Curso::create([
+            'id_usuario_instructor' => $socio->id_usuario,
+            'nombre' => 'Curso abierto',
+            'costo' => 100,
+            'estado' => 'ABIERTO',
+        ]);
+        $horario = HorarioCurso::create([
+            'id_curso' => $curso->id_curso,
+            'dia_semana' => 'Lunes',
+            'hora_inicio' => '09:00',
+            'hora_fin' => '12:00',
+            'fecha_inicio' => now()->toDateString(),
+            'fecha_fin' => now()->addMonth()->toDateString(),
+            'cupo_maximo' => 10,
+        ]);
+        $alumno = Alumno::create(['nombres' => 'Alumno', 'ci' => '1234567', 'telefono' => '70000000', 'edad' => 20]);
+        $inscripcion = Inscripcion::create([
+            'id_alumno' => $alumno->id_alumno,
+            'id_horario_curso' => $horario->id_horario_curso,
+            'comision_cappias' => 20,
+            'comision_calculada' => true,
+            'estado' => 'CONFIRMADA',
+        ]);
+        Pago::create(['id_inscripcion' => $inscripcion->id_inscripcion, 'monto' => 100, 'metodo' => 'QR', 'estado' => 'CONFIRMADO']);
+
+        $this->actingAs($directiva)->get('/admin/pagos-socios')->assertOk()->assertDontSee('Bs. 80.00');
+        $this->actingAs($directiva)->get("/admin/pagos-socios/crear/{$socio->id_usuario}")->assertOk()->assertSee('Saldo pendiente total a pagar:')->assertSee('Bs. 0.00');
+
+        $this->actingAs($directiva)->post("/admin/pagos-socios/crear/{$socio->id_usuario}", [
+            'monto_pagar' => 80, 'metodo' => 'EFECTIVO', 'incluir_cursos_no_terminados' => 1,
+        ])->assertRedirect('/admin/pagos-socios');
+
+        $this->assertSame(1, PagoSocio::where('id_usuario_socio', $socio->id_usuario)->where('estado', 'PAGADA')->count());
     }
 }

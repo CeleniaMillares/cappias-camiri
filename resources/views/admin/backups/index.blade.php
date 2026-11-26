@@ -26,9 +26,9 @@
     </div>
 @endif
 
-<div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-    <table class="w-full text-left text-sm text-gray-600">
-        <thead class="bg-gray-50 text-gray-700 uppercase font-semibold">
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+    <table class="w-full text-left text-sm text-gray-600 dark:text-gray-200">
+        <thead class="bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-200 uppercase font-semibold">
             <tr>
                 <th class="p-4">Nombre del archivo</th>
                 <th class="p-4">Tamaño</th>
@@ -36,12 +36,12 @@
                 <th class="p-4">Acciones</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100">
+        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
             @forelse($files as $file)
                 <tr>
                     <td class="p-4 font-medium text-gray-800">{{ $file['filename'] }}</td>
                     <td class="p-4">{{ number_format($file['size'] / 1048576, 2) }} MB</td>
-                    <td class="p-4">{{ \Carbon\Carbon::createFromTimestamp($file['created_at'])->format('d/m/Y H:i') }}</td>
+                    <td class="p-4">{{ \Carbon\Carbon::createFromTimestamp($file['created_at'])->timezone('America/La_Paz')->format('d/m/Y H:i') }}</td>
                     <td class="p-4">
                         <div class="flex flex-wrap gap-3">
                             <a href="/admin/backups/download/{{ rawurlencode($file['filename']) }}" class="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-blue-700 dark:hover:bg-blue-500">

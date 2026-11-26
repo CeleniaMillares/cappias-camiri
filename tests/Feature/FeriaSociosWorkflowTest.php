@@ -16,7 +16,7 @@ class FeriaSociosWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_pivot_uses_composite_keys_foreign_keys_and_confirmed_default(): void
+    public function test_pivot_uses_composite_keys_foreign_keys_and_pending_default(): void
     {
         $this->assertTrue(Schema::hasColumn('feria_socio', 'id_feria'));
         $this->assertTrue(Schema::hasColumn('feria_socio', 'id_socio'));
@@ -30,12 +30,12 @@ class FeriaSociosWorkflowTest extends TestCase
         $this->assertDatabaseHas('feria_socio', [
             'id_feria' => $feria->id_feria,
             'id_socio' => $socio->id_socio,
-            'estado' => 'CONFIRMADO',
+            'estado' => 'PENDIENTE',
         ]);
         $this->assertTrue($socio->fresh()->ferias->contains('id_feria', $feria->id_feria));
     }
 
-    public function test_directiva_can_assign_change_status_and_remove_fair_participants(): void
+    public function test_directiva_can_assign_and_change_fair_participant_status(): void
     {
         $role = Rol::create(['nombre' => 'Directiva']);
         $directiva = $this->createUser('Directiva', 'directiva@example.test');
@@ -45,43 +45,33 @@ class FeriaSociosWorkflowTest extends TestCase
         $socioConfirmado = $this->createSocio('Socio Confirmado', 'confirmado@example.test', '2345678');
 
         $this->actingAs($directiva)
-            ->get("/admin/ferias/{$feria->id_feria}/editar")
+            ->get("/admin/ferias/{$feria->id_feria}/participantes")
             ->assertOk()
-            ->assertSee('Socios participantes')
-            ->assertSee('Socio Pendiente')
-            ->assertSee('name="socios[]"', false);
+            ->assertSee('Participantes')
+            ->assertSee($feria->nombre);
 
-        $this->put("/admin/ferias/{$feria->id_feria}", [
-            'nombre' => $feria->nombre,
-            'fecha' => $feria->fecha,
-            'lugar' => $feria->lugar,
-            'gestionar_socios' => '1',
-            'socios' => [$socioPendiente->id_socio, $socioConfirmado->id_socio],
-            'estados' => [
-                $socioPendiente->id_socio => 'PENDIENTE',
-                $socioConfirmado->id_socio => 'CONFIRMADO',
-            ],
-        ])->assertRedirect('/admin/ferias')->assertSessionHasNoErrors();
+        $this->actingAs($directiva)
+            ->post("/admin/ferias/{$feria->id_feria}/participantes", ['id_socio' => $socioConfirmado->id_socio])
+            ->assertRedirect("/admin/ferias/{$feria->id_feria}/participantes")
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('feria_socio', [
-            'id_feria' => $feria->id_feria,
-            'id_socio' => $socioPendiente->id_socio,
-            'estado' => 'PENDIENTE',
-        ]);
         $this->assertDatabaseHas('feria_socio', [
             'id_feria' => $feria->id_feria,
             'id_socio' => $socioConfirmado->id_socio,
             'estado' => 'CONFIRMADO',
         ]);
 
-        $this->put("/admin/ferias/{$feria->id_feria}", [
-            'nombre' => $feria->nombre,
-            'fecha' => $feria->fecha,
-            'lugar' => $feria->lugar,
-            'gestionar_socios' => '1',
-        ])->assertRedirect('/admin/ferias');
+        $feria->socios()->attach($socioPendiente->id_socio, ['estado' => 'PENDIENTE']);
 
-        $this->assertDatabaseCount('feria_socio', 0);
+        $this->actingAs($directiva)
+            ->put("/admin/ferias/{$feria->id_feria}/participantes/{$socioPendiente->id_socio}", ['estado' => 'CONFIRMADO'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('feria_socio', [
+            'id_feria' => $feria->id_feria,
+            'id_socio' => $socioPendiente->id_socio,
+            'estado' => 'CONFIRMADO',
+        ]);
     }
 
     public function test_member_can_request_a_future_fair_and_repeat_request_does_not_change_status(): void
@@ -138,6 +128,27 @@ class FeriaSociosWorkflowTest extends TestCase
         $this->actingAs($socio->usuario)
             ->post("/perfil/socio/feria/{$feria->id_feria}")
             ->assertNotFound();
+
+        $this->assertDatabaseCount('feria_socio', 0);
+    }
+
+    public function test_member_cannot_request_participation_after_confirmation_deadline(): void
+    {
+        $role = Rol::create(['nombre' => 'Socio/Instructor']);
+        $socio = $this->createSocio('Socio Tarde', 'tarde@example.test', '4567891');
+        $socio->usuario->roles()->attach($role->id_rol);
+        $feria = Feria::create([
+            'nombre' => 'Feria con plazo',
+            'fecha' => now()->addWeek()->toDateString(),
+            'fecha_limite_confirmacion' => now()->subDay()->toDateString(),
+            'lugar' => 'Camiri',
+        ]);
+
+        $this->actingAs($socio->usuario)
+            ->from('/admin/mi-perfil-socio')
+            ->post("/perfil/socio/feria/{$feria->id_feria}")
+            ->assertRedirect('/admin/mi-perfil-socio')
+            ->assertSessionHas('error', 'El plazo para solicitar participación en esta feria ha vencido.');
 
         $this->assertDatabaseCount('feria_socio', 0);
     }

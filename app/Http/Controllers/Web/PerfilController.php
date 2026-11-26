@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Feria;
+use App\Models\Usuario;
+use App\Notifications\SocioSolicitoFeria;
+use App\Support\RoleNotifier;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,7 +45,10 @@ class PerfilController extends Controller
         $resultado = DB::transaction(function () use ($id, $socio) {
             $feria = Feria::query()->lockForUpdate()->findOrFail($id);
             if (Carbon::parse($feria->fecha)->isBefore(today())) {
-                abort(404, 'La feria ya no está disponible para solicitudes.');
+                abort(404, 'La feria ya no estí disponible para solicitudes.');
+            }
+            if ($feria->fecha_limite_confirmacion && now()->startOfDay()->gt(Carbon::parse($feria->fecha_limite_confirmacion)->startOfDay())) {
+                return ['error' => 'El plazo para solicitar participación en esta feria ha vencido.'];
             }
 
             $participacion = $feria->socios()
@@ -55,8 +61,20 @@ class PerfilController extends Controller
 
             $feria->socios()->attach($socio->id_socio, ['estado' => 'PENDIENTE']);
 
-            return ['existente' => false, 'estado' => 'PENDIENTE'];
+            return ['existente' => false, 'estado' => 'PENDIENTE', 'feria' => $feria];
         });
+
+        if (isset($resultado['error'])) {
+            return back()->with('error', $resultado['error']);
+        }
+
+        if (! ($resultado['existente'] ?? false) && isset($resultado['feria'])) {
+            RoleNotifier::notifyRoleOnce(
+                'Directiva',
+                new SocioSolicitoFeria($resultado['feria'], $socio),
+                ['id_feria' => $resultado['feria']->id_feria, 'id_socio' => $socio->id_socio]
+            );
+        }
 
         $mensaje = $resultado['existente']
             ? "Ya tienes una participación en esta feria con estado {$resultado['estado']}."
@@ -110,4 +128,40 @@ class PerfilController extends Controller
         return back()->with('success', 'Contraseña actualizada correctamente.');
     }
 
+
+
+    public function admin()
+    {
+        return view('admin.mi_perfil', ['user' => Auth::user()]);
+    }
+
+    public function updateAdmin(Request $request)
+    {
+        $user = Auth::user();
+
+        $rules = [
+            'nombre' => ['required', 'string', 'max:150', 'regex:/^[\pL\s\-]+$/u'],
+            'correo' => 'required|email|unique:usuarios,correo,' . $user->id_usuario . ',id_usuario|ends_with:@gmail.com',
+            'contrasena_actual' => ['nullable', 'required_with:contrasena_nueva', 'string'],
+            'contrasena_nueva' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ];
+
+        $validated = $request->validate($rules);
+
+        $data = [
+            'nombre' => $validated['nombre'],
+            'correo' => $validated['correo'],
+        ];
+
+        if ($request->filled('contrasena_nueva')) {
+            if (! Hash::check($request->input('contrasena_actual', ''), $user->contrasena_hash)) {
+                return back()->withErrors(['contrasena_actual' => 'La contraseña actual no es correcta.'])->withInput();
+            }
+            $data['contrasena_hash'] = Hash::make($validated['contrasena_nueva']);
+        }
+
+        $user->update($data);
+
+        return back()->with('success', 'Perfil actualizado correctamente.');
+    }
 }

@@ -15,7 +15,12 @@ class Auditoria extends Model
     protected $keyType = 'string';
     
     // Campos para registrar el evento
-    protected $fillable = ['id_usuario', 'nombre_usuario', 'accion', 'entidad'];
+    protected $fillable = ['id_usuario', 'nombre_usuario', 'accion', 'entidad', 'descripcion', 'datos_anteriores', 'datos_nuevos'];
+
+    protected $casts = [
+        'datos_anteriores' => 'array',
+        'datos_nuevos' => 'array',
+    ];
 
     /**
      * Relación: Una auditoría pertenece a un usuario.

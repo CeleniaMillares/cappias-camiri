@@ -10,15 +10,16 @@ class CategoriaSeeder extends Seeder
     public function run(): void
     {
         $categorias = [
-            ['nombre' => 'Carpintería', 'descripcion' => 'Muebles y objetos de madera.'],
-            ['nombre' => 'Gastronomía', 'descripcion' => 'Comidas y bebidas típicas.'],
-            ['nombre' => 'Tejidos', 'descripcion' => 'Ropa y accesorios en telar.'],
-            ['nombre' => 'Cuero', 'descripcion' => 'Artículos de cuero y marroquinería.'],
-            ['nombre' => 'Cerámica', 'descripcion' => 'Vasijas y adornos de barro.'],
+            'Textiles',
+            'Cerámica',
+            'Madera',
+            'Cuero',
+            'Bisutería',
+            'Gastronomía',
         ];
 
-        foreach ($categorias as $categoria) {
-            Categoria::updateOrCreate(['nombre' => $categoria['nombre']], $categoria);
+        foreach ($categorias as $nombre) {
+            Categoria::firstOrCreate(['nombre' => $nombre]);
         }
     }
 }

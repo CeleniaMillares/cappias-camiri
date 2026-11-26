@@ -45,7 +45,7 @@ class TextQualityWorkflowTest extends TestCase
             'id_usuario_instructor' => $usuario->id_usuario,
             'nombre' => 'taller de cerámica',
             'costo' => 100,
-            'activo' => true,
+            'estado' => 'ABIERTO',
         ]);
         $feria = Feria::create([
             'nombre' => 'feria de artesanías',
