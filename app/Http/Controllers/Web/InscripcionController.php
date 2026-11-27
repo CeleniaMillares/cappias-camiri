@@ -9,6 +9,7 @@ use App\Models\HorarioCurso;
 use App\Models\Pago;
 use App\Models\Parametro; // 🔥 IMPORTANTE
 use App\Events\InscripcionConfirmada;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,6 +68,10 @@ class InscripcionController extends Controller
             'edad' => 'required|integer|min:1',
             'metodo_pago' => 'required|in:EFECTIVO,QR,MIXTO',
             'monto_efectivo' => 'required_if:metodo_pago,MIXTO|nullable|numeric|min:0',
+            'confirmar_qr' => 'nullable|boolean',
+            'qr_alternativo' => 'nullable|image|max:2048',
+            'forzar_inscripcion' => 'nullable|boolean',
+            'forzar_inscripcion_curso_cerrado' => 'nullable|boolean',
         ]);
 
         try {
@@ -75,6 +80,15 @@ class InscripcionController extends Controller
                 $horario = HorarioCurso::with('curso')
                     ->lockForUpdate()
                     ->findOrFail($request->id_horario_curso);
+
+                if (($horario->curso->estado ?? '') !== 'ABIERTO' && ! $request->boolean('forzar_inscripcion_curso_cerrado')) {
+                    throw new \RuntimeException('Este curso ya no está disponible para inscripciones.');
+                }
+
+                $fechaLimite = $horario->fecha_limite_inscripcion;
+                if ($fechaLimite && \Carbon\Carbon::parse($fechaLimite)->startOfDay()->lt(now()->startOfDay()) && ! $request->boolean('forzar_inscripcion')) {
+                    throw new \RuntimeException('La fecha límite de inscripción ha vencido.');
+                }
 
                 if (! $request->filled('id_alumno') && $alumnoExistentePorCi) {
                     $yaInscritoEnGrupo = Inscripcion::where('id_alumno', $alumnoExistentePorCi->id_alumno)
@@ -118,6 +132,7 @@ class InscripcionController extends Controller
                 $estadoPago = ($request->metodo_pago === 'EFECTIVO' || $request->boolean('confirmar_qr'))
                     ? 'CONFIRMADO'
                     : 'PENDIENTE';
+                $qrTemporalPath = $request->file('qr_alternativo')?->store('qr_temporales', 'public');
 
                 if ($request->metodo_pago === 'MIXTO') {
                     $montoEfectivo = (float) $request->monto_efectivo;
@@ -134,12 +149,13 @@ class InscripcionController extends Controller
                         ]);
                     }
 
-                    $montoQr = $costoCurso - $montoEfectivo;
+                    $montoQr = round($costoCurso - $montoEfectivo, 2);
                     if ($montoQr > 0) {
                         Pago::create([
                             'id_inscripcion' => $inscripcion->id_inscripcion,
                             'monto' => $montoQr,
                             'metodo' => 'QR',
+                            'comprobante_url' => $qrTemporalPath,
                             'estado' => $estadoPago,
                         ]);
                     }
@@ -148,6 +164,7 @@ class InscripcionController extends Controller
                         'id_inscripcion' => $inscripcion->id_inscripcion,
                         'monto' => $costoCurso,
                         'metodo' => $request->metodo_pago,
+                        'comprobante_url' => $request->metodo_pago === 'QR' ? $qrTemporalPath : null,
                         'estado' => $estadoPago,
                     ]);
                 }
@@ -228,5 +245,41 @@ class InscripcionController extends Controller
         }
 
         return redirect('/admin/alumnos')->with('success', 'Pago confirmado. Comisión calculada.');
+    
+    }
+
+    public function descargarRecibo($id)
+    {
+        abort_unless(Auth::user()->hasRole('Directiva') || Auth::user()->hasRole('Administrador'), 403);
+
+        $inscripcion = Inscripcion::with(['alumno', 'horarioCurso.curso', 'pagos'])->findOrFail($id);
+
+        $curso = $inscripcion->horarioCurso->curso ?? null;
+        $horario = $inscripcion->horarioCurso;
+        $grupo = $horario
+            ? ($horario->dia_semana . ' ' . \Carbon\Carbon::parse($horario->hora_inicio)->format('H:i') . '-' . \Carbon\Carbon::parse($horario->hora_fin)->format('H:i'))
+            : 'N/A';
+        $metodoPago = $inscripcion->pagos->pluck('metodo')->filter()->unique()->implode(' + ');
+        $montoPagado = round((float) $inscripcion->pagos->where('estado', 'CONFIRMADO')->sum('monto'), 2);
+
+        $recibo = [
+            'titulo' => 'Recibo de Inscripción',
+            'numero' => 'INS-' . $inscripcion->id_inscripcion,
+            'fecha' => $inscripcion->created_at,
+            'nombre' => $inscripcion->alumno->nombres ?? 'N/A',
+            'identificador' => 'CI: ' . ($inscripcion->alumno->ci ?? 'N/A') . ' | Curso: ' . ($curso->nombre ?? 'N/A') . ' | Grupo: ' . $grupo,
+            'metodo_pago' => $metodoPago !== '' ? $metodoPago : 'N/A',
+            'monto' => $montoPagado > 0 ? $montoPagado : (float) ($curso->costo ?? 0),
+            'estado' => $inscripcion->estado,
+            'detalles' => [[
+                'descripcion' => ($curso->nombre ?? 'Curso') . ' - ' . $grupo,
+                'cantidad' => 1,
+                'subtotal' => (float) ($curso->costo ?? 0),
+            ]],
+        ];
+
+        return Pdf::loadView('pdf.recibo', compact('recibo'))
+            ->setPaper('a4', 'portrait')
+            ->download('recibo-inscripcion-' . $inscripcion->id_inscripcion . '.pdf');
     }
 }

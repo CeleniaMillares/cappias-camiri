@@ -19,21 +19,18 @@ class InscripcionSeeder extends Seeder
         'Belleza Integral',
     ];
 
-    private const CURSOS_TERMINADOS = [
-        'Artesanía en Cuero',
-        'Serigrafía Básica',
-        'Panadería Artesanal',
-    ];
-
     public function run(): void
     {
         $alumnos = Alumno::whereIn('nombres', AlumnoSeeder::nombresDemo())->orderBy('nombres')->get();
         $horarios = collect(self::NOMBRES_CURSOS)
-            ->flatMap(fn (string $nombre) => Curso::whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre, 'UTF-8')])
-                ->firstOrFail()
-                ->horarios()
-                ->orderBy('dia_semana')
-                ->get());
+            ->flatMap(function (string $nombre) {
+                $curso = Curso::whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre, 'UTF-8')])->first();
+                if (! $curso) {
+                    return collect();
+                }
+                return $curso->horarios()->orderBy('dia_semana')->get();
+            })
+            ->values();
 
         if ($alumnos->count() !== 20 || $horarios->count() !== 10) {
             throw new \RuntimeException('Se requieren 20 alumnos y 10 grupos para crear las inscripciones.');
@@ -66,40 +63,6 @@ class InscripcionSeeder extends Seeder
                     'monto' => $curso->costo,
                     'metodo' => $confirmada ? 'EFECTIVO' : 'QR',
                     'estado' => $confirmada ? 'CONFIRMADO' : 'PENDIENTE',
-                ]);
-            }
-        }
-
-        $alumnosTerminados = $alumnos->take(6)->values();
-        $horariosTerminados = collect(self::CURSOS_TERMINADOS)
-            ->flatMap(fn (string $nombre) => Curso::whereRaw('LOWER(nombre) = ?', [mb_strtolower($nombre, 'UTF-8')])
-                ->firstOrFail()
-                ->horarios()
-                ->orderBy('dia_semana')
-                ->get())
-            ->values();
-
-        foreach ($alumnosTerminados as $index => $alumno) {
-            $horario = $horariosTerminados[$index % $horariosTerminados->count()];
-            $curso = $horario->curso;
-            $inscripcion = Inscripcion::firstOrCreate(
-                [
-                    'id_alumno' => $alumno->id_alumno,
-                    'id_horario_curso' => $horario->id_horario_curso,
-                ],
-                [
-                    'estado' => 'CONFIRMADA',
-                    'comision_cappias' => round(((float) $curso->costo * $porcentaje) / 100, 2),
-                    'comision_calculada' => true,
-                ]
-            );
-
-            if ($inscripcion->wasRecentlyCreated) {
-                Pago::create([
-                    'id_inscripcion' => $inscripcion->id_inscripcion,
-                    'monto' => $curso->costo,
-                    'metodo' => 'EFECTIVO',
-                    'estado' => 'CONFIRMADO',
                 ]);
             }
         }

@@ -32,24 +32,24 @@
 </div>
 @endif
 
-@if($canDirectiva || $canAdmin)
+@if($canDirectiva)
 <div class="mb-10">
     <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-chart-line text-blue-600"></i> Resumen de Gestión</h2>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 border-l-4 border-l-cappias-green">
-            <h3 class="text-gray-500 text-sm font-bold uppercase tracking-wide">Ventas Globales</h3>
-            <p class="text-3xl font-extrabold text-gray-800 mt-1">Bs. {{ number_format($totalVentasGlobales ?? 0, 2) }}</p>
-            <p class="text-xs text-gray-500 mt-1">Mes: Bs. {{ number_format($ventasMes ?? 0, 2) }}</p>
+            <h3 class="text-gray-500 text-sm font-bold uppercase tracking-wide">Ventas del Mes</h3>
+            <p class="text-3xl font-extrabold text-gray-800 mt-1">Bs. {{ number_format($ventasMes ?? 0, 2) }}</p>
+            <p class="text-xs text-gray-500 mt-1">Global: Bs. {{ number_format($totalVentasGlobales ?? 0, 2) }}</p>
         </div>
         <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 border-l-4 border-l-green-500">
-            <h3 class="text-gray-500 text-sm font-bold uppercase tracking-wide">Cursos Activos</h3>
-            <p class="text-3xl font-extrabold text-gray-800 mt-1">{{ $totalCursosActivos ?? 0 }}</p>
-            <p class="text-xs text-gray-500 mt-1">Inscripciones activas: {{ $inscripcionesActivas ?? 0 }}</p>
+            <h3 class="text-gray-500 text-sm font-bold uppercase tracking-wide">Ingresos CAPPIAS</h3>
+            <p class="text-3xl font-extrabold text-gray-800 mt-1">Bs. {{ number_format($ingresosCappias ?? 0, 2) }}</p>
+            <p class="text-xs text-gray-500 mt-1">Inscripciones Activas: {{ $inscripcionesActivas ?? 0 }}</p>
         </div>
         <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 border-l-4 border-l-cappias-blue">
-            <h3 class="text-gray-500 text-sm font-bold uppercase tracking-wide">Socios</h3>
-            <p class="text-3xl font-extrabold text-gray-800 mt-1">{{ $totalSocios ?? 0 }}</p>
-            <p class="text-xs text-gray-500 mt-1">Alumnos: {{ $totalAlumnos ?? 0 }}</p>
+            <h3 class="text-gray-500 text-sm font-bold uppercase tracking-wide">Cursos Activos</h3>
+            <p class="text-3xl font-extrabold text-gray-800 mt-1">{{ $totalCursosActivos ?? 0 }}</p>
+            <p class="text-xs text-gray-500 mt-1">Socios: {{ $totalSocios ?? 0 }} | Alumnos: {{ $totalAlumnos ?? 0 }}</p>
         </div>
     </div>
 

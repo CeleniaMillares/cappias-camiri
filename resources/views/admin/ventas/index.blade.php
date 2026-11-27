@@ -137,10 +137,11 @@
                         <span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold">{{ $venta->estado }}</span>
                     @endif
                 </td>
-                                <td class="p-4">
+                @if($canDirectiva)
+                <td class="p-4">
                     <div class="flex flex-wrap gap-2">
                         <a href="/admin/ventas/{{ $venta->id_venta }}/recibo" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-slate-700 hover:bg-slate-800 text-white dark:bg-slate-600 dark:hover:bg-slate-500 dark:text-white"><i class="fas fa-file-pdf"></i> Recibo</a>
-                        @if(!$esMiEspacio && $canDirectiva)
+                        @if(!$esMiEspacio)
                         @foreach($venta->pagos->where('estado', 'PENDIENTE') as $pago)
                             @if($pago->comprobante_url)
                                 <a href="{{ asset('storage/' . $pago->comprobante_url) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-semibold text-xs transition-colors bg-slate-700 hover:bg-slate-800 text-white dark:bg-slate-600 dark:hover:bg-slate-500 dark:text-white"><i class="fas fa-image"></i> Comprobante</a>
@@ -155,10 +156,11 @@
                         @endif
                     </div>
                 </td>
+                @endif
             </tr>
             @empty
             <tr>
-                <td colspan="7" class="p-8 text-center text-gray-500">
+                <td colspan="{{ $canDirectiva ? 7 : 6 }}" class="p-8 text-center text-gray-500">
                     <i class="fas fa-shopping-cart text-4xl text-gray-300 mb-3 block"></i>
                     No se encontraron ventas con esos filtros.
                 </td>

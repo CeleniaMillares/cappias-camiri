@@ -39,16 +39,26 @@ class CategoriaController extends Controller
 
     public function update(Request $request, $id) {
         $categoria = Categoria::findOrFail($id);
-        
+
         $request->validate([
             'nombre' => ['required', 'string', 'max:100', 'regex:/^[\pL\s\-]+$/u', 'unique:categorias,nombre,' . $id . ',id_categoria'],
             'descripcion' => 'nullable|string|max:255',
+            'activo' => 'nullable|boolean',
         ]);
 
-        $categoria->update([
-            'nombre' => $request->nombre,
-            'descripcion' => $request->descripcion,
-        ]);
+        $activo = $request->boolean('activo');
+
+        DB::transaction(function () use ($categoria, $request, $activo) {
+            $categoria->update([
+                'nombre' => $request->nombre,
+                'descripcion' => $request->descripcion,
+                'activo' => $activo,
+            ]);
+
+            if (! $activo) {
+                $this->desactivarProductosActivos($categoria);
+            }
+        });
 
         return redirect('/admin/categorias')->with('success', 'Categoría actualizada correctamente.');
     }

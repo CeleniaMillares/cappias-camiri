@@ -85,7 +85,7 @@ class CursoController extends Controller
             'horarios.*.fecha_inicio' => 'required|date_format:Y-m-d',
             'horarios.*.fecha_fin' => 'required|date_format:Y-m-d|after_or_equal:horarios.*.fecha_inicio',
             'horarios.*.fecha_limite_inscripcion' => 'nullable|date_format:Y-m-d',
-            'horarios.*.cupo_maximo' => 'required|integer|min:1',
+            'horarios.*.cupo_maximo' => "required|integer|min:{$cupoMin}|max:{$cupoMax}",
         ]);
 
         $imagenPath = $request->file('imagen_url')?->store('cursos', 'public');
@@ -164,7 +164,7 @@ class CursoController extends Controller
             'horarios.*.fecha_inicio' => 'required|date_format:Y-m-d',
             'horarios.*.fecha_fin' => 'required|date_format:Y-m-d|after_or_equal:horarios.*.fecha_inicio',
             'horarios.*.fecha_limite_inscripcion' => 'nullable|date_format:Y-m-d',
-            'horarios.*.cupo_maximo' => 'required|integer|min:1',
+            'horarios.*.cupo_maximo' => "required|integer|min:{$cupoMin}|max:{$cupoMax}",
         ]);
 
         $imagenAnterior = $curso->imagen_url;

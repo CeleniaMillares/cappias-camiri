@@ -26,7 +26,7 @@ class DashboardController extends Controller
             $data['ultimasAcciones'] = \App\Models\Auditoria::with('usuario:id_usuario,nombre')->orderBy('created_at', 'desc')->take(5)->get(['id_auditoria','id_usuario','accion','entidad','created_at']);
         }
 
-        if ($canDirectiva || $canAdmin) {
+        if ($canDirectiva) {
             $estadosVentaPagada = ['PAGADA', 'LIQUIDADA'];
             $data['totalVentasGlobales'] = Venta::whereIn('estado', $estadosVentaPagada)->sum('total');
             $data['totalCursosActivos'] = \App\Models\Curso::where('estado', 'ABIERTO')->count();

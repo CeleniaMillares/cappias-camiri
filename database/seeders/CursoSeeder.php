@@ -9,15 +9,12 @@ use Illuminate\Database\Seeder;
 
 class CursoSeeder extends Seeder
 {
-        private const CURSOS = [
-        ['nombre' => 'Repostería Básica', 'costo' => 100, 'instructor' => 'juan.quispe@gmail.com', 'estado' => 'ABIERTO'],
-        ['nombre' => 'Corte y Confección', 'costo' => 150, 'instructor' => 'maria.mamani@gmail.com', 'estado' => 'ABIERTO'],
-        ['nombre' => 'Tejido a Palillo', 'costo' => 80, 'instructor' => 'pedro.choque@gmail.com', 'estado' => 'ABIERTO'],
-        ['nombre' => 'Electricidad Básica', 'costo' => 120, 'instructor' => 'ana.condori@gmail.com', 'estado' => 'ABIERTO'],
-        ['nombre' => 'Belleza Integral', 'costo' => 200, 'instructor' => 'luis.flores@gmail.com', 'estado' => 'ABIERTO'],
-        ['nombre' => 'Artesanía en Cuero', 'costo' => 130, 'instructor' => 'juan.quispe@gmail.com', 'estado' => 'CERRADO', 'terminado' => true],
-        ['nombre' => 'Serigrafía Básica', 'costo' => 110, 'instructor' => 'maria.mamani@gmail.com', 'estado' => 'CERRADO', 'terminado' => true],
-        ['nombre' => 'Panadería Artesanal', 'costo' => 140, 'instructor' => 'pedro.choque@gmail.com', 'estado' => 'CERRADO', 'terminado' => true],
+    private const CURSOS = [
+        ['nombre' => 'Repostería Básica', 'costo' => 100, 'instructor' => 'juan.quispe@gmail.com'],
+        ['nombre' => 'Corte y Confección', 'costo' => 150, 'instructor' => 'maria.mamani@gmail.com'],
+        ['nombre' => 'Tejido a Palillo', 'costo' => 80, 'instructor' => 'pedro.choque@gmail.com'],
+        ['nombre' => 'Electricidad Básica', 'costo' => 120, 'instructor' => 'ana.condori@gmail.com'],
+        ['nombre' => 'Belleza Integral', 'costo' => 200, 'instructor' => 'luis.flores@gmail.com'],
     ];
 
     public function run(): void
@@ -29,30 +26,30 @@ class CursoSeeder extends Seeder
             ['dia_semana' => 'Martes y Jueves', 'hora_inicio' => '14:00', 'hora_fin' => '18:00', 'fecha_limite_inscripcion' => now()->addWeek()->toDateString()],
         ];
 
+        $nombresEsperados = array_column(self::CURSOS, 'nombre');
+
         foreach (self::CURSOS as $datos) {
-            $terminado = (bool) ($datos['terminado'] ?? false);
-            $inicio = $terminado ? now()->subMonths(4)->toDateString() : $fechaInicio;
-            $fin = $terminado ? now()->subWeek()->toDateString() : $fechaFin;
-            $gruposCurso = $terminado
-                ? [['dia_semana' => 'Sábado', 'hora_inicio' => '09:00', 'hora_fin' => '12:00', 'fecha_limite_inscripcion' => now()->subMonths(4)->toDateString()]]
-                : $grupos;
-
             $instructor = Usuario::where('correo', $datos['instructor'])->firstOrFail();
-            $curso = Curso::whereRaw('LOWER(nombre) = ?', [mb_strtolower($datos['nombre'], 'UTF-8')])->first();
 
-            if (! $curso) {
-                $curso = Curso::create([
-                    'id_usuario_instructor' => $instructor->id_usuario,
+            $curso = Curso::whereRaw('LOWER(nombre) = ?', [mb_strtolower($datos['nombre'], 'UTF-8')])->first();
+            if ($curso) {
+                $curso->update([
                     'nombre' => $datos['nombre'],
+                    'id_usuario_instructor' => $instructor->id_usuario,
                     'costo' => $datos['costo'],
-                    'estado' => $datos['estado'] ?? 'ABIERTO',
+                    'estado' => 'ABIERTO',
                 ]);
             } else {
-                $curso->update(['estado' => $datos['estado'] ?? $curso->estado]);
+                $curso = Curso::create([
+                    'nombre' => $datos['nombre'],
+                    'id_usuario_instructor' => $instructor->id_usuario,
+                    'costo' => $datos['costo'],
+                    'estado' => 'ABIERTO',
+                ]);
             }
 
-            foreach ($gruposCurso as $grupo) {
-                HorarioCurso::firstOrCreate(
+            foreach ($grupos as $grupo) {
+                HorarioCurso::updateOrCreate(
                     [
                         'id_curso' => $curso->id_curso,
                         'dia_semana' => $grupo['dia_semana'],
@@ -60,13 +57,14 @@ class CursoSeeder extends Seeder
                         'hora_fin' => $grupo['hora_fin'],
                     ],
                     [
-                        'fecha_inicio' => $inicio,
-                        'fecha_fin' => $fin,
+                        'fecha_inicio' => $fechaInicio,
+                        'fecha_fin' => $fechaFin,
                         'cupo_maximo' => 15,
-                        'fecha_limite_inscripcion' => $grupo['fecha_limite_inscripcion'] ?? null,
+                        'fecha_limite_inscripcion' => $grupo['fecha_limite_inscripcion'],
                     ]
                 );
             }
         }
+
     }
 }
